@@ -298,6 +298,12 @@ def validate_study(study: Study, variants: Mapping[str, Task]) -> str:
     require(
         0 < len(study.cases) <= 50 and bool(variants), "use 1-50 cases and a variant"
     )
+    for case in study.cases:
+        require(
+            set(case) == {"id", "group", "slice", "input", "target"},
+            "expected id, group, slice, input and target only. "
+            "Put evaluator metadata inside target.",
+        )
     identifiers = [
         study.suite,
         study.metric,

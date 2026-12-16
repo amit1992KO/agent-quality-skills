@@ -21,7 +21,14 @@ from local_experiment import (
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("field", "bad"),
-    [("id", 123), ("slice", 2), ("id", " "), ("slice", ""), ("group", "protect")],
+    [
+        ("id", 123),
+        ("slice", 2),
+        ("id", " "),
+        ("slice", ""),
+        ("group", "protect"),
+        ("metadata", {"code": "example"}),
+    ],
 )
 def test_invalid_manifest_fails_before_a_run(field: str, bad: object) -> None:
     case = dict(id="usual", group="goal", slice="regular", input={}, target={})

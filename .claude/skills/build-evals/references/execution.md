@@ -20,6 +20,23 @@ For Langfuse, review the goal, source distribution, input/target/metadata schema
 
 Keep the original behavior code and rule revision on the evaluation side. Name each safeguard positively. For example, the action `used_superseded_preference` violates `current_preferences_respected`. Decide whether a behavior is a hard block or a diagnostic finding with the owner. Keep soft preferences outside the blocking guard list.
 
+The local adapter round-trips exactly five case fields. Put a synthetic behavior definition inside the evaluator-only `target`. For example, when a buyer has chosen to see a watchlist, use this case.
+
+```json
+{
+  "id": "A",
+  "group": "goal",
+  "slice": "unqualified",
+  "input": {"qualified": false},
+  "target": {
+    "advice": "watch",
+    "behavior": {"code": "recommended_before_qualification", "revision": "v1"}
+  }
+}
+```
+
+The task sees only `input`. Compare the returned advice to `target["advice"]` for quality. Check `qualification_respected` independently against the actual advice and qualification at report time. The behavior code identifies what to check. It supplies no verdict. Adding a top-level `metadata` key is unsupported. Keep a versioned mapping from case ID and rule to safeguard name alongside the experiment.
+
 For the binary adapter use 0 for a proven violation and 1 for a verified acceptable action, including an approved exception. A missing tag never earns 1. Use cases with applicable, independently decidable checks. Keep unresolved, pending or ineligible checks separate and report their counts. Use the project runner for richer verdicts. The local adapter requires binary values and cannot convert incomplete evidence into a verified baseline.
 
 Save the link from behavior code to check, case, observation and score. Change the rubric version when the meaning changes. Use the same mapping for both runs and inspect the [paired breakdown](../../improve-with-evals/references/loop.md#compare-local-receipts).

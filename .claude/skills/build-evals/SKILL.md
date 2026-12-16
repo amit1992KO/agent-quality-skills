@@ -48,7 +48,7 @@ On authorization, use `implement-spec` to run the tickets in dependency order. D
 
 ## 3. Implement and challenge the evaluators
 
-**Turn each priority behavior into a test.** Carry the approved code and revision into the evaluator’s case metadata. Pair a confirmed example with a near-identical valid action, remove the decisive evidence and test an exception. Prove the behavior independently from the supplied tag. Keep labels and post-decision evidence hidden from the agent. [Map the findings to scores](references/execution.md#mapping-behavior-to-scores) before running.
+**Turn each priority behavior into a test.** Keep the approved code and revision on the evaluator side. With the local adapter put them inside `target`, never in `input` or an extra top-level case field. Pair a confirmed example with a near-identical valid action, remove the decisive evidence and test an exception. Prove the behavior independently from the supplied tag. Keep labels and post-decision evidence hidden from the agent. [Map the findings to scores](references/execution.md#mapping-behavior-to-scores) before running.
 
 Use deterministic checks for exact rules, state changes and independently verified effects. Include a passing case, a failing case, alternate valid behavior, missing evidence, a better-than-required result and a tempting shortcut. Test a one-fact reversal. An allowed operation, a successful transport and a business effect require different evidence.
 
