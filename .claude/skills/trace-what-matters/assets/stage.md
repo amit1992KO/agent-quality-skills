@@ -35,6 +35,12 @@ Use one comparison per material decision or link the quality record by revision.
 
 Which recipient can take which next action without redoing what work? What stays under human control? Work backward to the necessary current facts, their sources and versions, the evidence of use and the fallback if a check is missing. Record readiness separately from later use and benefit.
 
+## Research and trigger
+
+Link the claim and counterexample record, including source date or revision, checked date, limits, conflicts and the affected criteria. State what would reopen the decision.
+
+For a recurring goal or review queue, link the trigger brief with the proposed event, reviewer, authority, brief, protected result and rollback. Keep an unanswered review or recurrence choice open.
+
 ## Implementation Decisions
 
 Trace, case, outcome and term IDs. Scope of changes. Prior versions and ordering. Permissions, cost cap, rollback and boundaries that remain unchanged.

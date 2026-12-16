@@ -1,0 +1,27 @@
+@prefix aq: <urn:agent-quality:> .
+@prefix ex: <urn:library:> .
+
+# Synthetic reconstruction. The visit never enters the replay input.
+ex:planVisit a aq:Goal ; aq:capability ex:hours .
+ex:hours a aq:Capability ; aq:workflow ex:verifyNotice .
+ex:verifyNotice a aq:Workflow ; aq:item ex:request .
+ex:request a aq:WorkItem ; aq:decision ex:lookup, ex:refer ; aq:outcome ex:visit .
+ex:lookup a aq:Decision ; aq:run ex:first, ex:retry .
+ex:refer a aq:Decision ; aq:run ex:final .
+ex:first a aq:Run ; aq:observed ex:old .
+ex:retry a aq:Run ; aq:observed ex:corrected .
+ex:final a aq:Run ; aq:observed ex:referral .
+ex:old a aq:Observation ; aq:revision "v6" .
+ex:corrected a aq:Observation ; aq:revision "v7" .
+ex:referral a aq:Observation .
+ex:correction a aq:Feedback ; aq:addresses ex:lookup, ex:refer .
+ex:handledDispute a aq:Finding ; aq:basedOn ex:old, ex:corrected, ex:referral ;
+    aq:criterion ex:H1 .
+ex:visit a aq:Outcome ; aq:outcomeState "confirmed visit" .
+ex:disputed a aq:Case ; aq:group "protect" ; aq:revision "hours-v1" ;
+    aq:snapshotOf ex:lookup, ex:refer .
+ex:replay a aq:Attempt ; aq:tests ex:disputed ; aq:traceId "synthetic-1" ;
+    aq:produces ex:answer .
+ex:answer a aq:Observation .
+ex:support a aq:Score ; aq:targets ex:answer ; aq:measure "supported" ;
+    aq:value 1 ; aq:criterion ex:H1 .

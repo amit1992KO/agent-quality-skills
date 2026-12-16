@@ -1,6 +1,6 @@
 # Align, specify and verify each change
 
-Run this sequence **at each stage** of tracing, evaluation and improvement. One short section in an existing spec is enough for a small change. Keep one source of truth for the project. Refer to the stage by ID and revision from the next stage. Prior work is evidence for the new spec. Never present it as proof of prior agreement.
+Run this sequence **at each stage** of tracing, evaluation, improvement and continuous review. One short section in an existing spec is enough for a small change. Keep one source of truth for the project. Refer to the stage by ID and revision from the next stage. Prior work is evidence for the new spec. Never present it as proof of prior agreement.
 
 External skills named here are optional. Use the matching step below if a named tool is absent. In a new local project, use the [stage template](../assets/stage.md) and the included tracker checker.
 
@@ -24,12 +24,27 @@ Reuse this comparison by revision. With no traces, start provisionally. Check it
 
 ## 3. Write the stage spec before implementation
 
+### Research before specifying
+
+1. Start with local records that bear on the decision. Read the primary reference. Follow material links into implementation, documentation, a worked case or evidence that could contradict it. For a report of improvement, inspect what was measured, the comparator and what else could explain it.
+2. Verify one claim that could change the plan against a specific case. Make a second pass that challenges one assumption. Use an adverse example or independent evidence and record what it changes. A missing or dead reference leaves its dependent claim open unless independently verified.
+3. In the quality record, link each material claim to source location, checked date, version or publication date, observation, limits, conflicts, contrary case, decision, owner, affected criteria and review trigger. Mark claims for adoption, exclusion or open review. Keep reported adoption counts separate from evidence of benefit.
+4. On source or rule drift, recheck the affected claims and linked criteria. Record why unchanged evidence still applies. Preserve the earlier record and link the replacement.
+
+### Record the decision
+
 Use the project's existing process, including `to-spec` where installed. For each stage make the following information visible **before changing its target**. Use [the stage template](../assets/stage.md) if no equivalent exists.
 
 - Identify the stage, revision, owner, scope, dependency versions, choice, alternative and reason.
 - Give each condition a stable ID. Write what must hold in an observable example, where the proof comes from, when it is due, and what would falsify it. Specify what must still hold from earlier stages.
 - State the permitted edits, cost, limits, failure behavior, rollback and what is explicitly excluded. Record the source of approval or mark it proposed. Name any tests whose safety depends on a sandbox.
 - Share a short written plan or table by default. Explain the decision, alternatives, steps, failure path, open questions and evidence in the recipient's terms. **Diagrams are optional.** Use `diagram` if requested or explicitly required by the project. If a picture could clarify a complicated branch, offer it without delaying work. Tool availability alone never triggers rendering. Without a request or project rule, prose is complete and no visual artifact is owed. When a visual is requested, agree on the useful format and keep it current. At review share actual results and evidence in the chosen format.
+
+### Prepare a trigger brief
+
+For a proposed review, record the originating event or manual request, eligibility and grouping, reviewer, decision due and the operation the owner has authorized. State what to do when there is no work or evidence is missing. Keep the default to one requested review. Recurrence needs an explicit authorization and a verified host. Silence and requests for another explanation leave the decision open.
+
+Address the brief to the implementer. Give the current revision, one example, the short reviewer view, restricted evidence references, a verification check and the route back to the accepted revision. For a backlog, group comparable decisions into a queue by task, reviewer and access scope. Preserve opaque case links, per-item status and counts. Keep restricted case details at their source. Use a short written brief and add a diagram when requested or required.
 
 ## 4. Build the ticket plan
 

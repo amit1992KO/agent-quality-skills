@@ -20,4 +20,8 @@
 | Unknown | The evidence required to judge a result is absent or incomplete. | The reply was never recorded. |
 | Outcome | A later effect that matters to the person using the result. | A visitor arrives when the library is open. |
 
-A correct decision to ask for review can earn a passing score. A missing record of the decision cannot. The [ontology guide](.claude/skills/trace-what-matters/references/ontology.md) shows how to make these distinctions queryable.
+A correct decision to ask for review can earn a passing score. A missing record of the decision cannot. The [ontology guide](../.claude/skills/trace-what-matters/references/ontology.md) shows how to make these distinctions queryable.
+
+## Following work over time
+
+A **work item** is the original request, such as a question about a visit. A retry is another **run** on that item. A **case** is a versioned replay and may capture several related decisions. A **capability** is a reusable ability such as verifying a notice. Its **workflow** describes how the work proceeds. A **goal** names the benefit sought. **Feedback** can address several decisions on the same item without creating additional visits.

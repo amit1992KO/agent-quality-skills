@@ -1,0 +1,19 @@
+PREFIX aq: <urn:agent-quality:>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?goal ?item ?label ?proof (COUNT(DISTINCT ?run) AS ?runs)
+       (COUNT(DISTINCT ?outcome) AS ?recordedOutcomes)
+WHERE {
+  ?goal aq:capability/aq:workflow/aq:item ?item .
+  ?item aq:decision ?decision .
+  ?decision aq:run ?run .
+  ?run aq:observed ?event .
+  ?finding aq:basedOn ?event ; aq:criterion ?criterion .
+  ?case aq:snapshotOf ?decision .
+  ?attempt aq:tests ?case ; aq:produces ?reply .
+  ?score aq:targets ?reply ; aq:criterion ?criterion .
+  ?ticket aq:covers ?criterion ; aq:state "verified" .
+  ?criterion rdfs:label ?label ; aq:proof/aq:source ?proof .
+  OPTIONAL { ?feedback aq:addresses ?decision }
+  OPTIONAL { ?item aq:outcome ?outcome }
+}
+GROUP BY ?goal ?item ?label ?proof

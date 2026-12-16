@@ -1,11 +1,12 @@
 """Prove that a ticket, its example and its query tell the same story."""
 
+import shutil
 from hashlib import sha256
 from pathlib import Path
 
 import pytest
 from pyshacl import validate
-from rdflib import RDF, Graph, Literal, Namespace, URIRef
+from rdflib import RDF, Graph, Literal, Namespace, URIRef, Variable
 from tracker_check import read_tracker
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,8 +62,11 @@ def test_reviews_require_comparable_experiments(change: str) -> None:
 
 
 @pytest.mark.integration
-def test_verified_ticket_has_a_real_subject_and_evidence() -> None:
-    (ticket,) = read_tracker(EXAMPLE, "hours")
+def test_verified_ticket_has_a_real_subject_and_evidence(tmp_path: Path) -> None:
+    # Exercise the local tracker layout without shipping a working directory.
+    shutil.copytree(EXAMPLE / "fixtures/hours", tmp_path / ".scratch/hours")
+    shutil.copyfile(EXAMPLE / "result.json", tmp_path / "result.json")
+    (ticket,) = read_tracker(tmp_path, "hours")
     assert ticket["state"] == "verified"
     assert ticket["proof"] == {"H1": "result.json"}
     g = Graph().parse(ASSETS / "quality.ttl").parse(EXAMPLE / "proof.ttl")
@@ -77,8 +81,8 @@ def test_verified_ticket_has_a_real_subject_and_evidence() -> None:
     sources = list(g.subject_objects(AQ.source))
     assert len(sources) == 3
     assert {str(path) for _, path in sources} == {
-        ".scratch/hours/spec.md",
-        ".scratch/hours/issues/01-replies.md",
+        "fixtures/hours/spec.md",
+        "fixtures/hours/issues/01-replies.md",
         "result.json",
     }
     for evidence, path in sources:
@@ -90,3 +94,41 @@ def test_verified_ticket_has_a_real_subject_and_evidence() -> None:
     ok, _, _ = validate(g, shacl_graph=shapes)
     assert not ok
     assert not g.query(query).bindings
+
+
+@pytest.mark.integration
+def test_reconstruct_a_request_with_retries_and_late_evidence() -> None:
+    graph = Graph().parse(EXAMPLE / "proof.ttl").parse(EXAMPLE / "history.ttl")
+    shapes = Graph().parse(ASSETS / "quality.shacl.ttl")
+    query = (ASSETS / "history.rq").read_text()
+    assert validate(graph, shacl_graph=shapes)[0]
+    rows = graph.query(query).bindings
+    assert len(rows) == 1
+    assert set(map(str, rows[0].values())) >= {"3", "1", "H1", "result.json"}
+    detail = (ASSETS / "decisions.rq").read_text()
+    linked = graph.query(detail).bindings
+    assert {
+        row[Variable("decision")]
+        for row in linked
+        if row.get(Variable("feedback")) == LIBRARY.correction
+    } == {
+        LIBRARY.lookup,
+        LIBRARY.refer,
+    }
+    graph.remove((LIBRARY.correction, AQ.addresses, LIBRARY.lookup))
+    assert {
+        row[Variable("decision")]
+        for row in graph.query(detail).bindings
+        if row.get(Variable("feedback"))
+    } == {
+        LIBRARY.refer,
+    }
+    graph.remove((LIBRARY.request, AQ.outcome, None))
+    assert "0" in map(str, graph.query(query).bindings[0].values())
+    assert validate(graph, shacl_graph=shapes)[0]
+    graph.set((LIBRARY["ticket-01"], AQ.state, Literal("ready-for-agent")))
+    assert not validate(graph, shacl_graph=shapes)[0]
+    graph.set((LIBRARY["ticket-01"], AQ.state, Literal("verified")))
+    graph.remove((LIBRARY.request, AQ.decision, None))
+    assert not validate(graph, shacl_graph=shapes)[0]
+    assert not any(graph.query(query).bindings)

@@ -1,7 +1,6 @@
 """Exercise real Langfuse Lite in an isolated process with disposable data."""
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -108,7 +107,6 @@ def test_experiment_roundtrip() -> None:
         capture_output=True,
         timeout=50,
         env={
-            **os.environ,
             "LANGFUSE_BASE_URL": "https://invalid.invalid",
             "LANGFUSE_TRACING_ENABLED": "false",
         },

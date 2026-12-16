@@ -31,3 +31,11 @@ Use `ontology-engineering` when available. Inspect the active store before loadi
 When loading inline Turtle, confirm the store contains exactly the intended version by comparing the expected counts and identifiers. Inline loading can add to earlier triples. A repeated observation with two digests can indicate mixed snapshots. Use a fresh isolated store or the versioned project graph and repeat validation.
 
 If the server is unavailable, keep the same files and run local RDF, SHACL and query checks when available. State which checks actually ran. For an existing ontology compare changes, list affected criteria and fixtures, and require the domain owner's decision for changed business meaning. Use the same terms in the plan and ticket text. Derived graphs are rebuilt from source records. Keep secrets, customer data and raw transcripts out of the graph.
+
+## Recover a decision across sessions
+
+Give the operational item an ID from its source system. Keep retry IDs, feedback IDs and outcome IDs separate. Link the goal to the capability, workflow and item, then the item to each decision. Link a decision to the runs that supplied its observations. A correction can address several decisions. Record source, event time, arrival time, authority and effective revision separately. Snapshot only what could have been known at each decision into a versioned evaluation case. The outcome stays outside agent input.
+
+Use [the history query](../assets/history.rq) for decisions with a scored replay and verified criterion. Count distinct related runs and recorded outcomes per item and criterion. Zero recorded outcomes leaves benefit unknown. Compare the result to the independent work list to find omissions. Keep incomplete items visible outside this inner join. A missing row can mean a broken link, an untested case or pending review.
+
+Use [decision details](../assets/decisions.rq) to inspect each supporting identifier and see which decisions a single feedback item addresses. These rows can repeat a visit. Count distinct outcome IDs in the summary.

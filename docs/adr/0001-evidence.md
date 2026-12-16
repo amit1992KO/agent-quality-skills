@@ -1,6 +1,6 @@
 # Keep one definition of success across three skills
 
-Accepted for the initial distribution.
+Accepted for the original three specialists. [Decision 0002](0002-continuous-review.md) adds the fourth skill to coordinate them.
 
 ## Context
 

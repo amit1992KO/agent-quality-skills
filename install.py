@@ -1,10 +1,19 @@
-"""Copy all three skills to one existing project. Uses only the standard library."""
+"""Copy all four skills to one existing project. Uses only the standard library."""
 
 import argparse
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent / ".claude" / "skills"
 FILES = {
+    "continuous-improvement": (
+        "LICENSE",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/cycle.md",
+        "references/learning.md",
+        "references/audit.md",
+        "scripts/route.py",
+    ),
     "build-evals": (
         "LICENSE",
         "SKILL.md",
@@ -27,6 +36,8 @@ FILES = {
         "SKILL.md",
         "agents/openai.yaml",
         "assets/check-proof.rq",
+        "assets/decisions.rq",
+        "assets/history.rq",
         "assets/quality.shacl.ttl",
         "assets/quality.ttl",
         "assets/stage.md",

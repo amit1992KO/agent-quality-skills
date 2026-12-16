@@ -1,35 +1,16 @@
 # Agent Quality Skills
 
-This repository distributes three related skills for people building agents. Keep the tracing, evaluation and improvement steps connected through one reviewed definition of success. Use invented examples only. A change to the package grants no permission to run a user's agent, export data or send messages.
+Read the [quickstart](README.md) and [contribution guide](CONTRIBUTING.md). Use synthetic examples only. Installing a skill never grants access to live data, authorizes a deployment or starts a schedule.
 
-## Run it
+## Architecture
 
-Read [README.md](README.md) for installation, prompts and the synthetic example. From a checkout with Python 3.12, install the test dependencies with `python -m pip install -r requirements-dev.txt`, then run `python -m pytest -q`. Check formatting with `ruff format --check . .claude/skills` and lint with `ruff check . .claude/skills`. Run `pyright --pythonpath "$(command -v python)"` for types. The tests need no model or provider credentials.
+- Edit the four sibling skills under `.claude/skills/`. Codex uses the `.agents/skills` symlink. Keep links portable and the explicit file list in `install.py` current.
+- [Discovery](.claude/skills/trace-what-matters/references/discovery.md) defines what the recipient needs. Preserve that meaning across tracing, evaluation and comparison. The [coordinator](.claude/skills/continuous-improvement/SKILL.md) chooses a review step. Its host owns state, scheduling and enforcement.
+- The [library example](examples/library/README.md) contains synthetic inputs, paired results, a proof graph and recovery exercises. The tests verify both installers, saved evidence, local provider delivery and failure cases. Run [interview scenarios](tests/discovery-checks.md) separately when changing discovery.
+- For changes to [terms](docs/glossary.md), include an example and counterexample. Update dependent criteria, the [ontology](.claude/skills/trace-what-matters/references/ontology.md), proof queries and tests together. Record enduring design decisions in [docs/adr](docs/adr/).
 
-## How it runs
+## Tracking changes
 
-The CI workflow tests changes on pushes and pull requests. Provider integration tests start a disposable loopback server. The skills install no background tasks. There is no deployment step.
+Use GitHub Issues for public reports and pull requests for review. Link related issues. Keep private plans, experiments and receipts out of Git. For local work follow the [stage workflow](.claude/skills/trace-what-matters/references/stage-work.md) and [template](.claude/skills/trace-what-matters/assets/stage.md).
 
-## Where things are
-
-- `.claude/skills/` contains the three source directories. `.agents/skills` points to the same files. Keep their sibling references intact.
-- Each skill includes its instructions, optional metadata and supporting files. Test its Python utilities through their public interfaces.
-- [Discovery](.claude/skills/trace-what-matters/references/discovery.md) is shared across all three stages. Run the [interview rehearsals](docs/agents/discovery-checks.md) when changing how the skills ask questions or interpret behavior.
-- The [worked example](.claude/skills/trace-what-matters/references/process.md) travels with the skills. Keep it usable without a checkout. [The exercise](examples/library/process.py) demonstrates the misleading checks using the same five cases as [the comparison](examples/library/demo.py). [Its tests](tests/test_process.py) run both offline and against a disposable local provider.
-- `install.py` copies the three skill directories into another project. Keep its list of allowed files in sync with the sources.
-- [Contributing](CONTRIBUTING.md) covers test setup and the public review process. [.github/workflows/ci.yml](.github/workflows/ci.yml) runs the checks.
-- [GLOSSARY.md](GLOSSARY.md) and [design decisions](docs/adr/) define the shared vocabulary and boundaries.
-
-## Agent skills
-
-### Issue tracker
-
-Read [how work is tracked](docs/agents/issue-tracker.md) before planning or claiming a change.
-
-### Triage labels
-
-Use the [triage roles](docs/agents/triage-labels.md) when classifying work. Record evidence separately from the role.
-
-### Domain docs
-
-Read [the domain conventions](docs/agents/domain.md) before changing the meaning of a case, score, outcome or decision.
+Keep triage (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) separate from execution state. Check blockers before claiming work. Record how and why each criterion is met with a link to its evidence. Record who dropped any abandoned work and why. Delivery, correct behavior and real-world benefit each require distinct proof.
