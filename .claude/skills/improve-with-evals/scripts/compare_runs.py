@@ -23,7 +23,11 @@ def text_id(value: Any) -> str:
 
 
 def index(run: Record) -> dict[str, Record]:
-    require(run.get("schema") == 1 and run.get("verified") is True, "unverified run")
+    require(
+        type(run.get("schema")) is int and run["schema"] == 1,
+        "unsupported receipt schema",
+    )
+    require(run.get("verified") is True, "unverified run")
     for k in (
         "suite",
         "metric",

@@ -6,6 +6,7 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parent / ".claude" / "skills"
 FILES = {
     "build-evals": (
+        "LICENSE",
         "SKILL.md",
         "agents/openai.yaml",
         "references/execution.md",
@@ -13,6 +14,7 @@ FILES = {
         "scripts/test_local_experiment.py",
     ),
     "improve-with-evals": (
+        "LICENSE",
         "SKILL.md",
         "agents/openai.yaml",
         "references/evidence.md",
@@ -21,6 +23,7 @@ FILES = {
         "scripts/test_compare_runs.py",
     ),
     "trace-what-matters": (
+        "LICENSE",
         "SKILL.md",
         "agents/openai.yaml",
         "assets/check-proof.rq",

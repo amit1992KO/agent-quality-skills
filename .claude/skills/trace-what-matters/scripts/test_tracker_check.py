@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from tracker_check import read_tracker
 
+pytestmark = pytest.mark.unit
+
 SPEC = """Status: ready-for-agent
 Alignment: confirmed
 Authority: Owner decision in the local trial brief

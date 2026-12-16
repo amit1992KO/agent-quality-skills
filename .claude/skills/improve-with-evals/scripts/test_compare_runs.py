@@ -3,6 +3,8 @@
 import pytest
 from compare_runs import compare
 
+pytestmark = pytest.mark.unit
+
 
 def trial(name: str, values: list[int]) -> dict:
     return {
@@ -84,6 +86,14 @@ def test_duplicate_evidence(field: str) -> None:
     c["rows"][0][field] = c["rows"][1][field]
     with pytest.raises(ValueError):
         compare(trial("base", [1, 0, 0, 1]), c)
+
+
+@pytest.mark.parametrize("schema", [True, 1.0])
+def test_schema_requires_an_integer(schema: object) -> None:
+    candidate = trial("new", [1, 1, 0, 1])
+    candidate["schema"] = schema
+    with pytest.raises(ValueError):
+        compare(trial("base", [1, 0, 0, 1]), candidate)
 
 
 def test_missing_evidence_is_never_a_gain() -> None:

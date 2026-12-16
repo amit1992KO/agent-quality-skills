@@ -8,9 +8,8 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize(
-    "args", [[], pytest.param(["--langfuse"], marks=pytest.mark.integration)]
-)
+@pytest.mark.integration
+@pytest.mark.parametrize("args", [[], ["--langfuse"]])
 def test_example_decisions(args: list[str], tmp_path: Path) -> None:
     demo = Path(__file__).resolve().parents[1] / "examples/library/demo.py"
     directory = tmp_path / "receipts"

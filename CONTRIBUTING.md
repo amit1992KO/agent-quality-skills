@@ -16,7 +16,7 @@ pyright --pythonpath "$(command -v python)"
 python -B -m pytest -q
 ```
 
-The suite tests installation into a separate project, validates the example and its evidence, checks incomplete and misleading comparisons, and runs a local Langfuse Lite experiment. No model calls or hosted accounts are required. For a quick pass without binding a local port, use `python -B -m pytest -q -m 'not integration'`. Run the complete suite before submitting.
+The suite tests installation into a separate project, validates the example and its evidence, checks incomplete and misleading comparisons, and runs a local Langfuse Lite experiment. No model calls or hosted accounts are required. For the isolated unit tests, use `python -B -m pytest -q -m unit`. Run the complete suite before submitting.
 
 ## Make a change
 

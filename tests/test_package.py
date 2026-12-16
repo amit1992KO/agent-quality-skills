@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+pytestmark = pytest.mark.integration
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / ".claude/skills"
 SKILLS = {"trace-what-matters", "build-evals", "improve-with-evals"}
@@ -42,6 +44,18 @@ def test_install_in_another_project(tmp_path: Path, agent: str, folder: str) -> 
     assert {p.name for p in destination.iterdir()} == SKILLS
     for name in SKILLS:
         skill = destination / name
+        assert (skill / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
+        expected = {
+            path.relative_to(SOURCE / name)
+            for path in (SOURCE / name).rglob("*")
+            if path.is_file() and path.suffix in {".py", ".yaml", ".ttl", ".md", ".rq"}
+        }
+        actual = {
+            path.relative_to(skill)
+            for path in skill.rglob("*")
+            if path.is_file() and path.name != "LICENSE"
+        }
+        assert actual == expected
         header, body = (skill / "SKILL.md").read_text().split("---", 2)[1:]
         meta = yaml.safe_load(header)
         assert meta["name"] == name and meta["description"].strip() and body.strip()

@@ -2,7 +2,10 @@
 testpaths = ["tests", ".claude/skills"]
 pythonpath = [".claude/skills/trace-what-matters/scripts"]
 addopts = "-p no:cacheprovider"
-markers = ["integration: uses the optional loopback experiment server"]
+markers = [
+  "unit: isolated logic or local fixtures",
+  "integration: tests across components, including the optional loopback server",
+]
 
 [tool.ruff]
 target-version = "py312"

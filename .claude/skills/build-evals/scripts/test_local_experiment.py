@@ -37,6 +37,7 @@ def test_experiment_roundtrip() -> None:
     assert len({r["trace"] for r in result["rows"]}) == 2
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize(
     "field", ["subject", "value", "name", "project_id", "environment"]
 )
@@ -50,6 +51,8 @@ def test_mislinked_score_blocks_verification(field: str) -> None:
         "id": "s",
     }
     assert verify_scores([score], "t", "ob", {"quality": 1}) == {"quality": "s"}
+    with pytest.raises(ValueError):
+        verify_scores([{**score, "value": True}], "t", "ob", {"quality": 1})
     with pytest.raises(ValueError):
         verify_scores([{**score, field: None}], "t", "ob", {"quality": 1})
     with pytest.raises(ValueError):

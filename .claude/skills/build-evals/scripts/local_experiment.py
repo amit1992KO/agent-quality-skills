@@ -62,7 +62,10 @@ def verify_scores(
             "wrong score subject",
         )
         require(
-            name in expected and name not in found and score["value"] == expected[name],
+            name in expected
+            and name not in found
+            and type(score.get("value")) in (int, float)
+            and score["value"] == expected[name],
             "wrong or duplicate score",
         )
         require(isinstance(score["id"], str) and bool(score["id"]), "missing score ID")

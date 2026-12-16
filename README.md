@@ -35,7 +35,7 @@ python3 install.py --agent codex --project ../your-project
 python3 install.py --agent claude --project ../your-project
 ```
 
-The installer copies three sibling directories to [Codex's `.agents/skills/`](https://learn.chatgpt.com/docs/build-skills) or [Claude Code's `.claude/skills/`](https://code.claude.com/docs/en/skills). It checks for existing copies and linked destination folders before writing. It needs no API keys or packages and creates no background jobs.
+The installer copies three sibling directories, each with its own MIT notice, to [Codex's `.agents/skills/`](https://learn.chatgpt.com/docs/build-skills) or [Claude Code's `.claude/skills/`](https://code.claude.com/docs/en/skills). It checks for existing copies and linked destination folders before writing. It needs no API keys or packages and creates no background jobs.
 
 Open a new session in the target project. To install manually, copy all three directories from [the source](.claude/skills/) to the appropriate skills folder. To upgrade, move your previous copies aside first so you can compare local edits. To uninstall, remove only the three installed directories.
 

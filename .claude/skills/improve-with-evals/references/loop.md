@@ -28,7 +28,7 @@ Prefer the native experiment comparison when it checks equivalent conditions. Th
 python -I -B scripts/compare_runs.py BASELINE.json CANDIDATE.json --minimum-gain 2
 ```
 
-Choose the minimum **count** before the run for the fixed sample. The script checks versions, case sets, group and slice assignment, unique attempts, score identities and the same rubric. A guard failure, protected miss or prior quality loss rejects. Missing score values keep the comparison inconclusive. Only goal cases count toward the improvement numerator. `promising` exits 0, other valid decisions exit 1, and malformed or incomparable evidence exits 2. An offline result never authorizes promotion.
+Choose the minimum **count** before the run for the fixed sample. Each receipt must identify schema version 1 with a JSON integer. The script checks versions, case sets, group and slice assignment, unique attempts, score identities and the same rubric. A guard failure, protected miss or prior quality loss rejects. Missing score values keep the comparison inconclusive. Only goal cases count toward the improvement numerator. `promising` exits 0, other valid decisions exit 1, and malformed or incomparable evidence exits 2. An offline result never authorizes promotion.
 
 Use this narrow rule for small deterministic diagnostic studies. Inspect case details before relying on a reported gain. The script trusts the source receipts and declared version labels. It cannot establish external validity, replace a calibrated judge or recover outcomes omitted upstream. Use project-native paired analysis with repeated trials and uncertainty for stochastic workloads.
 

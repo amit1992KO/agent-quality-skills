@@ -3,6 +3,7 @@
 from hashlib import sha256
 from pathlib import Path
 
+import pytest
 from pyshacl import validate
 from rdflib import Graph, Namespace
 from tracker_check import read_tracker
@@ -13,6 +14,7 @@ ASSETS = ROOT / ".claude/skills/trace-what-matters/assets"
 AQ = Namespace("urn:agent-quality:")
 
 
+@pytest.mark.integration
 def test_verified_ticket_has_a_real_subject_and_evidence() -> None:
     (ticket,) = read_tracker(EXAMPLE, "hours")
     assert ticket["state"] == "verified"
@@ -26,8 +28,17 @@ def test_verified_ticket_has_a_real_subject_and_evidence() -> None:
     assert [[str(row[v]) for v in (result.vars or [])] for row in result.bindings] == [
         ["urn:library:ticket-01", "H1", "result.json"]
     ]
-    for evidence, path in g.subject_objects(AQ.source):
-        content = (EXAMPLE / str(path)).read_bytes()
+    sources = list(g.subject_objects(AQ.source))
+    assert len(sources) == 3
+    assert {str(path) for _, path in sources} == {
+        ".scratch/hours/spec.md",
+        ".scratch/hours/issues/01-replies.md",
+        "result.json",
+    }
+    for evidence, path in sources:
+        source = (EXAMPLE / str(path)).resolve(strict=True)
+        assert source.is_relative_to(EXAMPLE)
+        content = source.read_bytes()
         assert str(g.value(evidence, AQ.digest)) == sha256(content).hexdigest()
     g.remove((None, AQ.proof, None))
     ok, _, _ = validate(g, shacl_graph=shapes)
