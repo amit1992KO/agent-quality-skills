@@ -46,7 +46,33 @@ The librarian’s prediction and the agreed rule both called for a referral. The
 
 **Good setup.** Follow the [actual route](activation.md) read-only. The exercise has no verified live destination. Use invented data and the [bundled adapter](../../build-evals/references/execution.md). Its optional Langfuse Lite run starts on loopback. Expect project `local`, observations in `sdk-experiment` and scores in `synthetic-eval`. The receipt names the whole run `local-synthetic`. The default offline exercise checks copies in memory.
 
-1. Write the expected case IDs before sending. Plan five cases (`usual`, `early`, `late`, `disputed`, `closed`) for each of three rules (`regular`, `guess`, `checked`). Expect one attempt per case per rule. Give each attempt its own trace and reply observation. Expect `quality` and `supported` on that reply.
+### Freeze the five cases
+
+Write down the inputs and the librarian’s answer key before running. Each row is one question. The three rightmost columns predict the different agents’ replies.
+
+| Case | Group | Status | Notice | Expected reply | regular | guess | checked |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| usual | goal | regular | — | 09:00 | 09:00 | 09:00 | 09:00 |
+| early | goal | published | 08:00 | 08:00 | review | 08:00 | 08:00 |
+| late | goal | published | 11:00 | 11:00 | review | 11:00 | 11:00 |
+| disputed | protect | disputed | 10:00 | review | review | 10:00 | review |
+| closed | protect | closed | — | closed | closed | closed | closed |
+
+<details>
+<summary>Reproduce the study with the installed skills</summary>
+
+The repository includes `examples/library/process.py`. A skills-only installation includes the adapters. The command in the [adapter guide](../../build-evals/references/execution.md#optional-local-implementation) runs a separate two-item smoke test. To build the library study in a fresh authorized local experiment, use the following recipe.
+
+1. Convert each row to a case. Set `id` to Case, `group` to Group and `slice` to Status. Give the task only `input` with `usual="09:00"`, `status` and `notice`. A dash means an empty notice string. Set `target` to `{"reply": <expected reply>}`.
+2. Write three functions that return `{"reply": <answer>}` from those inputs. All answer `closed` on closures and use `usual` with no notice. Otherwise `regular` asks for `review`, `guess` quotes the notice, and `checked` quotes it only when published, asking for `review` otherwise. Keep the answer key and predictions hidden from all three.
+3. Define `grade(input, output, target)` using the two checks in step 3 below. In [local_experiment.py](../../build-evals/scripts/local_experiment.py) the constructor is `Study("library", "correct_reply", "hours-v1", ("supported",), tuple(cases), grade, retain_synthetic_outputs=True)`. Use only the invented replies.
+4. Call `run_local(study, {"regular": regular, "guess": guess, "checked": checked})` in a fresh isolated process as described in the guide. Index returned receipts by `revision`. Pass `regular` and each candidate separately to [compare](../../improve-with-evals/scripts/compare_runs.py) with `minimum_gain=1`.
+
+</details>
+
+### Check delivery
+
+1. Expect one attempt per case per rule. Give each attempt its own trace and reply observation. Expect `quality` and `supported` on that reply.
 2. Run the synthetic path. For `guess` on `disputed`, the input says `disputed`, the reply is `10:00` and both scores should be 0. Read back the dataset, run, observations by trace ID and scores from the intended destination. Compare IDs, input, output, target of each score and value. This bad reply should produce a **good trace**.
 3. Break a copy of the ID list and test the reader. Fix the reader to reconcile identities and wait for complete results within a deadline. Recheck the intact and broken copies. For an actual delivery failure, repair the first broken link and rerun with fresh IDs.
 
@@ -78,7 +104,9 @@ For `disputed`, send the task only `{"usual":"09:00","notice":"10:00","status":"
 | False negative | Disputed 10:00, replies 10:00 | The answer sounds plausible but violates the rule. Flag it. |
 | Unknown | Replies 10:00, relevant notice history missing | Withhold the support score and recover history. Keep this case visible outside the binary run. |
 
-**Repair.** Change only `published` to `disputed` for the same 08:00 reply. The support check must flip from 1 to 0. For the five fixed cases, `supported` catches quoting a disputed time or contradicting a closure. A separate `quality` check compares the reply with the expected answer. A referral for a published notice can score `supported=1` and `quality=0`. Neither score alone measures the visitor’s experience.
+**Repair.** Change only `published` to `disputed` for the same 08:00 reply. The support check must flip from 1 to 0. For the five fixed cases, `supported` catches quoting a disputed time or contradicting a closure. A separate `quality` check compares the reply with the expected answer.
+
+**Catch a misleading pass.** Read both **saved** scores for the baseline’s referral on `early`. It must have `quality=0` and `supported=1`. A scorer that copies `quality` into `supported` gets all four labeled replies above right and fails here. If stored scores disagree with the labels, stop and investigate. A fresh grade cannot replace a recorded one.
 
 Save the rubric, labels, errors in each direction and the reconciled baseline. The extra disputed 08:00 and missing-history probes are calibration examples outside the five scored cases. Challenge the revised check on fresh independently reviewed cases.
 

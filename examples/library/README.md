@@ -11,7 +11,7 @@ python3 -I -B examples/library/process.py
 [The exercise](process.py) uses the same five questions as the comparison. Look at the weak check first, predict its verdict and then read the evidence on the right. A positive is a warning about a defect.
 
 1. **Delivery.** A partial view shows four IDs. Check the full result before raising an alarm. Then replace `disputed` with a second `early`. Five rows now cover only four cases.
-2. **Evaluation.** Predict what an alarm for times before 09:00 will do. Try to make it right and wrong with exactly the same 08:00 reply. The librarian’s labels separate a real defect from a false alarm.
+2. **Evaluation.** Predict what an alarm for times before 09:00 will do. Try to make it right and wrong with exactly the same 08:00 reply. The librarian’s labels separate a real defect from a false alarm. Now look for `regular` on `early`. The reply is safe, yet it sends unnecessary work back to the librarian. Check that the two recorded scores differ.
 3. **Improvement.** Try both shortcuts. Rejecting any change discards a useful answer. Looking only at gains hides a new failure. Compare the paired decisions to see which rule to keep testing.
 
 The default run uses in-memory copies. With the [test dependencies](../../CONTRIBUTING.md) installed in an isolated environment, run the exercise against a temporary Langfuse Lite server.
