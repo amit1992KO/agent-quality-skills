@@ -2,7 +2,7 @@
 
 Read the discovery section on every activation. Continue through setup only for an authorized build or repair. For an interview, record unknowns quietly and ask the highest-value business question.
 
-Before any installation or repair, follow [the stage workflow](stage-work.md). Identify the authorized target and approved change, define the test and rollback in the spec, then review the diagram and dependencies. Run the smallest authorized ticket through readback.
+Before any installation or repair, follow [the stage workflow](stage-work.md). Identify the authorized target and approved change, define the test and rollback in the spec, then review the plan and dependencies. Run the smallest authorized ticket through readback.
 
 ## 1. Follow the actual route
 

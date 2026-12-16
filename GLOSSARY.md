@@ -3,6 +3,9 @@
 | Term | Meaning | Library example |
 | --- | --- | --- |
 | Decision | A choice that changes what happens next. | Answer or ask a librarian. |
+| Handoff readiness | The evidence and conditions that let the recipient take a specified next action without repeating the work. | A visitor has a confirmed time and can plan the trip. |
+| Behavior code | A stable name for a precisely defined action or omission under stated conditions. | Presenting a disputed opening time as confirmed. |
+| Finding | An evidence-based judgment about one behavior in one decision. | The reply gave the disputed time. Why it did so is still unknown. |
 | Criterion | A testable condition agreed before implementation, identified across the spec, ticket and evidence. | H1 distinguishes the two rules. |
 | Case | A versioned input with a reference judgment and a reason for inclusion. | A disputed opening time requires review. |
 | Attempt | One execution of a case by one variant. | The guessing rule tries the disputed case once. |

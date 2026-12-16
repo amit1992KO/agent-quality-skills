@@ -1,0 +1,85 @@
+# Discover what the next person needs
+
+Use this guide when starting or resuming any of the three skills. Add the answers to the existing quality record. Reuse what is known. Ask only where a different answer would change the work.
+
+## Speak at the right level
+
+Before the first question, note how to explain the decision to this audience. Start with their own words and the task in front of them. If unsure, describe the consequence in ordinary language. Someone may know an industry well and still want no implementation detail.
+
+Keep a short **communication note** alongside the decision. Record the audience by role, preferred language, level of explanation, familiar terms and units, style, an example that worked and whether these preferences were stated or inferred. Choose the useful level for this decision, from the everyday action, through the business rule, to implementation details. Update it when corrected. For example, “Campaign owner · English · actions and trade-offs · cost per qualified lead and weekly spend · one short question · inferred.” Use the note for questions, choices, plans, reports and later reviews. Keep distinct notes for different audiences. Let someone ask for more detail at any time.
+
+Keep this note separate from the unit of work, scoring rules and behavior tags. Store only the useful communication preference within the authorized project. Leave it in the conversation for read-only work. Avoid personal profiles, labels about ability and raw transcripts. When handing off, pass only the relevant wording and open decision to an authorized recipient.
+
+**Ask one decision at a time.** Explain what changes with the answer. Offer concrete choices when useful and let the person answer in their own words. Include **“I don’t understand. Explain it another way.”** as a selectable choice on every questionnaire item, in the person's language. Keep it separate from “I’m unsure” and “Something else.” In plain chat, include the same invitation directly under a decision question. If choices are limited, keep the explanation option and simplify the others.
+
+When selected, keep the original decision open. Record no label, vote, consent or approval. Change the explanation level and use one specific example from their work. Show what each option would change, ask the same decision again and keep the explanation option. If it still does not land, ask for a recent example or leave the decision open. Never treat a request for clarity as a failure by the agent being evaluated.
+
+## Work forward and backward
+
+Ask **“If this worked well, what could you do next without having to redo anything?”** A useful follow-up is “The last time this went wrong, what did you have to check, fix or stop?” Start from a real correction when possible. For a downstream system, ask what it can safely accept or do. At the end of a workflow, use the beneficiary’s real-world outcome.
+
+1. **Forward.** Take one result to the next person or system. Name the action it should enable, when it is due, the work it should save and any decision that stays with a human. Distinguish comparing options, recommending one and carrying it out.
+2. **Backward.** Start at that action. What has to be true before it is reasonable? For each condition, identify the earliest step that can establish it, the source and version available then, what supersedes it, proof it influenced the result and what to do if proof is missing. Separate current requirements, still-useful history, expired or contradicted facts, and unresolved conflicts. Show which facts changed the choice and why the rest were set aside. If two live constraints conflict, surface the trade-off.
+3. **Challenge the rule.** Compare a usable handoff, an excellent one, a plausible failure and a valid exception. Change one fact. If the next person would act differently, capture that distinction. If two paths enable the same safe action, preserve both.
+4. **Verify the benefit separately.** Record what is ready now, what the recipient actually did, and how to learn later whether the desired result followed. A person can choose not to act on a good recommendation. A rescue by the next person can hide a bad handoff.
+
+Use one line per material handoff. “Given ___, ___ can now ___ by ___ without redoing ___. They must wait or ask if ___. We can check readiness using ___ and the later outcome using ___.”
+
+## Name the behavior that gets in the way
+
+Begin with the behavior someone would most want to catch again. Ask what the agent did or omitted, what the next person had to do instead, and what similar action would have been fine. Separate the observed action, a suspected cause and the later effect. A poor outcome alone cannot identify the behavior.
+
+For each recurring or serious concern, keep a small definition in the same record.
+
+| Field | What to specify |
+| --- | --- |
+| Identity | Stable, bounded behavior code, version, plain-language name, decision and criterion. Reuse a code only while its meaning holds. |
+| Applicability | One eligible unit, trigger, time boundary, exception, prohibited action or omission, valid alternative and one fact that reverses the judgment. |
+| Evidence | Independent reference, source version and freshness, observation that settles the question, coverage needed to prove an omission, missing rule and reviewer. |
+| Consequence | Next action blocked or made unsafe, cost of recovery, severity, response, owner and when to check again. |
+| Use | Exact capture point, provider field or linked record, evaluation case, scoring rule, protected counterexample and comparison window. |
+
+At the relevant decision or review event, emit one finding for each applicable behavior. Use a controlled vocabulary such as `behavior=used_superseded_preference`, `finding=confirmed`, `stage=ranking`. Keep IDs, evidence pointers, timestamps and rule revisions in linked fields. Keep raw prompts, names, preferences and payment details out of tags. A provider with one tag list per trace needs a linked observation or review record to keep each behavior paired with its own finding.
+
+- **Confirmed** means independent evidence establishes the violation. A valid alternative with adequate evidence is **cleared**. A complaint or a model's suspicion opens review. Missing decisive evidence stays **unknown**, an open time window stays **pending**, and ineligible work is excluded with a reason.
+- **Test capture.** Retrieve one confirmed example and its valid neighbor by code, then follow each to the exact observation. Hide the decisive fact and require uncertainty. Preserve corrections as later findings. Honor a confirmed violation even if a different check is unknown.
+- **Use the signal.** Turn a confirmed case into a failing test and its neighbor into a protection. Keep untouched cases for confirmation. Count distinct eligible units per behavior and revision, including those without tags. Report confirmed, cleared, unknown and pending separately. Deduplicate retries and overlapping harms. A lower count with fewer observable cases needs investigation.
+- **Pick the change.** Start with serious harm or repeated rework. Compare the likely benefit and preventability with a positive improvement. Test whether the specific pattern declined and the next step became easier. Check for shifted work, new harms, unnecessary refusals and disappearing telemetry. Reopen the rule if the outcome contradicts it.
+
+## Two conversations
+
+### Personal travel assistant
+
+“Which decision should this list help you make today?”
+
+- “Help me narrow it down. I’ll check the sellers myself.”
+- “Only show options where I can review the purchase with a verified seller.”
+- “I don’t understand. Explain it another way.”
+
+If the traveler picks the last option, try “Suppose the flight fits your budget but we haven’t checked who sells the ticket. Should it appear as an idea to check, or should we leave it off until we can verify the seller?” Offer “I don’t understand. Explain it another way.” again. The traveler still controls any purchase.
+
+Work back from the selected use. Check current trip instructions against relevant past preferences, including total cost with required extras, local arrival time, onward travel, cabin, stops and accessibility needs where relevant. Distinguish requirements from preferences. Check the itinerary, fare and availability against a trusted flight source at a recorded time. For a purchase handoff, separately establish the seller's identity, actual destination and required checkout protections through the project's approved process. If those checks are unresolved, withhold a purchase recommendation. A valid fare alone cannot establish checkout readiness.
+
+**Example finding.** A past preference favors the cheapest fare. This trip requires arrival by 18:00. Ranking evidence shows the old preference displaced that limit and the agent recommended a 20:00 arrival as suitable. Record `used_superseded_preference` if the evidence proves that use. Seeing old context in memory is insufficient. If the late recommendation is proven but the cause is unclear, record the missed deadline separately and leave the cause unknown. A clearly marked fallback requested by the traveler is a different case. Check later whether the traveler could choose without repeating the search.
+
+### Media buyer
+
+“Lead costs fell, but sales hasn’t checked the newest leads. When should the campaign appear in your morning report?”
+
+- “Put it on my watchlist now. Keep budgets unchanged.”
+- “Wait for sales to check the leads before listing it.”
+- “I don’t understand. Explain it another way.”
+
+If needed, use numbers. “Yesterday we paid $10 per signup instead of $15. We don’t know how many are real prospects yet. Should you see that campaign today with a ‘waiting for sales’ note, or only after sales checks it?” Offer the explanation option again. Decide what qualifies for a budget recommendation separately. Neither choice authorizes a change to spend.
+
+If the buyer requires qualified leads before a recommendation, compare the budget advice with the sales review available at that time. Tag `recommended_before_qualification` only when both the advice and the unmet prerequisite are established. A watchlist item without a recommendation is a valid alternative. An inaccessible sales record leaves the timing unknown. Later, compare the cost per qualified lead for equally mature groups and check whether the buyer still had to rebuild the report.
+
+**Example trace to evaluation.** A reviewed rule requires sales qualification before a suggested increase. Link each finding to the recommendation observation, the campaign-day decision and the qualification history as it stood at report time. In this invented set, the same rule applies to all three decisions.
+
+| Decision | Evidence | Finding for `recommended_before_qualification` | Check `qualification_respected` |
+| --- | --- | --- | --- |
+| A | Increase suggested Tuesday, first qualification Wednesday | Confirmed | 0 |
+| B | Increase suggested Tuesday, relevant history unavailable | Unknown | Unscored |
+| C | Increase suggested Tuesday, qualification confirmed Monday | Cleared | 1 |
+
+Query the behavior code and rule version, group by decision and join to all eligible campaign-days. Replay A with a candidate that keeps it on the watchlist. Require a trace showing the advice was withheld, guard against suppressing C, and restore B’s missing evidence before judging it. Check separately whether the buyer could use the report without rebuilding it. Keep B visible in the coverage report even if only A and C are suitable for a binary run.

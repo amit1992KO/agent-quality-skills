@@ -14,6 +14,7 @@ The CI workflow tests changes on pushes and pull requests. One integration test 
 
 - `.claude/skills/` contains the three source directories. `.agents/skills` points to the same files. Keep their sibling references intact.
 - Each skill includes its instructions, optional metadata and supporting files. Test its Python utilities through their public interfaces.
+- [Discovery](.claude/skills/trace-what-matters/references/discovery.md) is shared across all three stages. Run the [interview rehearsals](docs/agents/discovery-checks.md) when changing how the skills ask questions or interpret behavior.
 - `examples/` contains the synthetic demonstration. `tests/` covers the distributed package.
 - `install.py` copies the three skill directories into another project. Keep its list of allowed files in sync with the sources.
 - [Contributing](CONTRIBUTING.md) covers test setup and the public review process. [.github/workflows/ci.yml](.github/workflows/ci.yml) runs the checks.

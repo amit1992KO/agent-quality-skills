@@ -11,17 +11,28 @@ Authority: <decision source, or decision still needed>
 
 Which outcome matters to whom, and what is uncertain today?
 
+## Communication
+
+Audience and language, explanation level (everyday action, business rule or implementation), terms and units, style and a useful example. Mark stated or inferred. Keep this note local to the authorized work. If a question needs another explanation, keep that choice open.
+
 ## Solution
 
 Decision, chosen unit, example of acceptable work, better example, harmful shortcut, alternative and trade-off.
 
 ## User Stories
 
-Who needs to do what with the result? Include an exception.
+Which recipient can take which next action without redoing what work? What stays under human control? Work backward to the necessary current facts, their sources and versions, the evidence of use and the fallback if a check is missing. Record readiness separately from later use and benefit.
 
 ## Implementation Decisions
 
 Trace, case, outcome and term IDs. Scope of changes. Prior versions and ordering. Permissions, cost cap, rollback and boundaries that remain unchanged.
+
+## Behavior to watch
+
+| Code and revision | Eligible decision and trigger | Observed action or omission | Proof, exception and missing rule | Next step disrupted and severity | Trace point and evaluation check | Response and owner |
+| --- | --- | --- | --- | --- | --- | --- |
+
+Link one confirmed example, an acceptable neighbor and a missing-evidence case. Track the affected cases and later rework when comparing changes.
 
 ## Testing Decisions
 
@@ -33,7 +44,7 @@ List the unresolved authorizations or adjacent work excluded from this stage.
 
 ## Further Notes
 
-Link the quality record, ontology revision, plan diagram, tickets and next decision. Append material revisions with reasons.
+Link the quality record, ontology revision, written plan, tickets and next decision. Append material revisions with reasons.
 
 ---
 

@@ -1,6 +1,6 @@
 # Run the experiment and prove what happened
 
-First read the [stage workflow](../../trace-what-matters/references/stage-work.md). Resolve the evaluation spec, authority, tickets, blockers, ontology and diagram. Freeze the cases, evidence and decision rule before a write or paid run.
+First read the [stage workflow](../../trace-what-matters/references/stage-work.md). Resolve the evaluation spec, authority, tickets, blockers, ontology and plan. Freeze the cases, evidence and decision rule before a write or paid run.
 
 ## Reuse what is installed
 
@@ -15,6 +15,14 @@ Use the owning project’s runner, data model and required checks. A new provide
 | Bug, changed behavior or release | `diagnosing-bugs`, `tdd`, existing CI and provider CI guidance. When available use gstack `eval-plan` for paid experiment design and spending limits. |
 
 For Langfuse, review the goal, source distribution, input/target/metadata schema, initial sample and metric set with the operator before creating a live dataset or evaluator. A synthetic prototype never certifies user labels. Keep the evaluated model blind to targets and future data. Keep grader instructions independent of untrusted content.
+
+## Mapping behavior to scores
+
+Keep the original behavior code and rule revision on the evaluation side. Name each safeguard positively. For example, the action `used_superseded_preference` violates `current_preferences_respected`. Decide whether a behavior is a hard block or a diagnostic finding with the owner. Keep soft preferences outside the blocking guard list.
+
+For the binary adapter use 0 for a proven violation and 1 for a verified acceptable action, including an approved exception. A missing tag never earns 1. Use cases with applicable, independently decidable checks. Keep unresolved, pending or ineligible checks separate and report their counts. Use the project runner for richer verdicts. The local adapter requires binary values and cannot convert incomplete evidence into a verified baseline.
+
+Save the link from behavior code to check, case, observation and score. Change the rubric version when the meaning changes. Use the same mapping for both runs and inspect the [paired breakdown](../../improve-with-evals/references/loop.md#compare-local-receipts).
 
 ## Execution sequence
 

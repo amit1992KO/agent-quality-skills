@@ -23,6 +23,16 @@ python3 -I -B examples/library/demo.py
 
 The two protected cases decide which rule deserves more testing. [Walk through the example](examples/library/README.md) to see the spec, the ticket, the saved comparison and the check that catches missing evidence. You can also run it against a disposable Langfuse Lite server.
 
+## Start with the next decision
+
+Ask **“If this worked well, what could you do next without repeating the work?”**
+
+A traveler might want two flights to compare or one option ready to review for purchase. A media buyer might want a campaign on a watchlist while sales checks lead quality. Suggesting a budget increase at that point could be a costly mistake.
+
+The skills start with a recent correction, work backward to the evidence needed and give a recurring mistake a name. That lets you find it in a trace, test it alongside a valid alternative and see when it comes back. The comparison tool reports new, persistent and resolved safeguard failures by case in `by_guard`. Missing evidence stays visible.
+
+[See the discovery questions and worked examples](.claude/skills/trace-what-matters/references/discovery.md). Questions use the recipient’s terms and include **“I don’t understand. Explain it another way.”** Asking for clarification leaves the choice open. A short written plan is the default. Diagrams are optional.
+
 ## Install in your project
 
 From this checkout, choose the command for your agent. Replace `../your-project` with an existing project directory.
@@ -43,9 +53,9 @@ Open a new session in the target project. To install manually, copy all three di
 
 | Skill | When to use it | What you get |
 | --- | --- | --- |
-| [trace-what-matters](.claude/skills/trace-what-matters/SKILL.md) | You need to explain a decision or prove a trace arrived. | A workflow map, evidence requirements and a plan for testing delivery and recovery. |
+| [trace-what-matters](.claude/skills/trace-what-matters/SKILL.md) | You need to explain a decision or prove a trace arrived. | A map of who uses each result, behavior tags and evidence for checking the handoff and trace delivery. |
 | [build-evals](.claude/skills/build-evals/SKILL.md) | You know what a good result looks like and need a reproducible baseline. | Versioned cases, a scoring rule and a run checked against expected cases and score targets. |
-| [improve-with-evals](.claude/skills/improve-with-evals/SKILL.md) | You want to test a change without losing a working capability. | A paired comparison, a decision and the next outcome to check. |
+| [improve-with-evals](.claude/skills/improve-with-evals/SKILL.md) | You want to test a change without losing a working capability. | A paired comparison by behavior and case, a decision and a check on the next person’s workload. |
 
 Try these prompts in Codex. In Claude Code, replace the leading `$` with `/`.
 

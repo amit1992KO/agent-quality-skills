@@ -17,12 +17,14 @@ For each metric give priority, existing or proposed status, question, unit, deno
 
 | Required handoff item | Minimum usable content |
 |---|---|
-| Stage agreement | Decision owner, active scope and authorization source, spec revision, ticket and criterion IDs, blockers, evidence paths, ontology version and plan diagram. Recheck each before implementing the next stage. |
+| Stage agreement | Decision owner, active scope and authorization source, spec revision, ticket and criterion IDs, blockers, evidence paths, ontology version and written plan. Recheck each before implementing the next stage. |
+| Next action | Recipient, what they can do without rework, which checks must hold, what remains their choice, how to observe later benefit and which language to use with them. |
+| Behavior | Stable code and revision, eligible unit, detection point, proof and missing rule, positive safeguard or diagnostic label, near miss, reviewer and response. |
 | Dataset | Version, stable case keys, approved source, synthetic or redacted fixtures, split, eligibility, expected skips, reserved cases and who reviews them |
 | Replay | Entry point, isolated project and environment, reset and teardown, dependency versions, stubbed effects, independent run key and evidence of completeness |
 | Assertions | Decision ID, facts available at the time, allowed alternatives, forbidden effects, independent receipts, time limit and expected trace links |
 | Scores | Distinct verdicts for delivery, decision, execution, outcome and recovery. Map item and attempt IDs to the exact observation or run. Include scorer version and deduplication key. |
-| Review | Baseline and candidate on the same cases, repeat variable runs, retain prior passes, report new failures, unknowns, skips and examples. Name the reviewer, review window, stop condition and rollback. |
+| Review | Baseline and candidate on the same cases, repeat variable runs, retain prior passes, report new, persistent and resolved failures by code alongside unknowns, skips and examples. Name the reviewer, review window, stop condition and rollback. |
 
 **Guard against false passes.** Reconcile expected cases to distinct attempts and results, including zero-event work. Missing, unreadable, late or partial evidence cannot clear a negative assertion. Complete observation with no relevant event can. A confirmed prohibited effect remains a failure even if other records are missing. Distinguish skipped, pending, unknown, failed and passed. Keep separate counts. Reject stale baseline pointers, duplicates and partial runs represented as full ones.
 

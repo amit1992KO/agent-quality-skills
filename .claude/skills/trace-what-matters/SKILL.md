@@ -1,11 +1,11 @@
 ---
 name: trace-what-matters
-description: Design, set up, verify or repair agent and automation tracing. Use to identify an existing tracing platform, choose a free provider, explain divergent or missing work, confirm traces arrive in the right project, or prepare evaluations from traces. Research the whole workflow, interview the operator and connect decisions to evidence, fixes and tests.
+description: Design, set up, verify or repair agent tracing. Use to discover the tracing platform, define what a result must enable next, identify and tag harmful behavior, explain missing work, verify delivery or prepare evaluations from traces.
 ---
 
 # Trace what matters
 
-Help the person responsible for the work answer **“When would I intervene, what would I need to see, and what would I change?”** Let them use their own words. Take responsibility for the research, technical translation and verification design.
+Help the person responsible for the work answer **“What should this result let someone do next, and when would I need to step in?”** Use their words. Own the technical investigation and verification.
 
 Cover the entire requested workflow in one engagement, including people, other agents and follow-up. A path is material if losing it could change who should act, what they may do, the verdict or the repair. Spend more interview time where a mistake hurts, hides or persists. Sequence the build by risk while keeping every material path in the design.
 
@@ -14,6 +14,8 @@ Cover the entire requested workflow in one engagement, including people, other a
 Use the three sibling skills together or start at the requested stage. Tools named here are optional. Without a matching engineering or provider skill, follow the steps in [the stage workflow](references/stage-work.md) and the provider's first-party documentation. A missing integration is a gap to document. It never grants permission to install a dependency.
 
 **Identify the target and existing tracing first.** Resolve the owning project, runtime, environment and revision. Inspect code, launch configuration, collector routes, audit records and available destination evidence read-only. Report provider, project, evidence, confidence and gaps. Separate framework, exporter, backend and eval runner. A dependency or secret name alone proves no delivery. Use [platform discovery and verification](references/activation.md) for detection, setup and repairs.
+
+**Before the first question**, use [discovery](references/discovery.md) to record the audience’s vocabulary and level of detail, recover the next action and find a mistake worth catching. Apply it throughout the conversation. Include **“I don’t understand. Explain it another way.”** on every decision question. Rephrase the same choice without treating this as an answer.
 
 **Align and specify before changing anything.** Follow [the stage workflow](references/stage-work.md) for this stage and every transition. Begin with read-only discovery, then agree on the benefit and show an acceptable result, an excellent one and a harmful shortcut. Use the [ontology protocol](references/ontology.md) to connect a decision, work item, attempt and proof. Record definitions in the owning project. A plan-only request stops before implementation. Existing approval covers its stated scope.
 
@@ -44,27 +46,29 @@ Before choosing events or interviewing, work out **what counts as one piece of w
 
 **Check every proposed decision.** Name who could choose between which answers, when the question opened and where the answer was used. A choice to defer is an answer. A missing record leaves the answer unknown. Classify scheduled work, lookups, receipts and measurements separately unless they involve a genuine choice. For example, reading an approval is evidence. Granting it is a decision.
 
-**Define good at the level of the job.** Find a merely acceptable result, an excellent one and a plausible shortcut. Identify who benefits, which difference could change their next action and when the benefit becomes visible. Test two different routes to equal value and the same visible action with unequal value. Capture the evidence that distinguishes these cases, including evidence about work already going well. Keep the downstream benefit separate from its early proxy.
+**Define good from the next step.** Follow each material result forward to what the next person or system can do without rework. Work backward from that action to the facts, authority, freshness, evidence and fallback it requires. Include the final beneficiary even if there is no later stage. Compare merely acceptable and excellent handoffs, a harmful shortcut and an equally useful alternative. Keep readiness, actual use and later benefit distinct.
 
 Two ads show one purchase per 100 recorded visits. One needed twice as many clicks to get there. Comparing behavior after arrival, investigating missing visits and deciding where to spend require different evidence. Keep the shared calculation once. Link each choice to its own question, population, uncertainty and threshold. The page ratio alone cannot settle the budget.
 
 ## 3. Interview where judgment changes the design
 
-Privately rank open questions by consequence and what they unlock. Discover technical facts yourself. Reuse explicit prior answers within their scope.
+Start with the most consequential recheck, correction or intervention. Translate it into a choice in the user's language. Show why it matters now. Ask one question at a time and adapt the communication note if the person struggles or asks for more detail. Find technical facts yourself. Reuse confirmed answers.
 
-- **Open with a useful contrast.** In a few sentences, show what the evidence establishes, what it leaves open and why that matters. When two readings fit, name both. Ask the question whose answer would most change the design. Group only short, independent questions when useful. Wait for the answer before asking dependent questions.
+- **Open with a useful contrast.** In a few sentences, show what the evidence establishes, what it leaves open and why that matters. When two readings fit, name both. Ask the question whose answer would most change the design. Wait for the answer before asking dependent questions.
 - **Elicit judgment before suggesting it.** Put the person at the moment of choice. Ask what they would do and which fact matters. Withhold later results, historical answers and your preferred verdict until the person judges the case. Follow with a case that changes one fact. Ask what else would be acceptable, what would be harmful, and when a sensible rule would backfire. Once the trade-off is clear, offer a recommendation and consequence they can accept with a simple yes. Give advice sooner if asked.
 - **Translate each answer back.** Say which choice or check changes. Resolve only remaining gaps in purpose, baselines, exclusions, exceptions, freedom to investigate or abstain, evidence before acting, timing, and what deserves an interruption, summary or inspection. Preserve freedom over tools and sequence except where a dependency protects a real constraint.
 - **Close or resume.** Teach back the agreed boundaries with cases and get confirmation before marking new judgments settled. An already confirmed brief suffices. For a pending reply, leave a resumable draft with what is settled and the exact next question. If follow-ups are declined or the owner cannot decide, finish the feasible plan with alternative readings, evidence that would distinguish them and disputed checks unscored. Silence confirms nothing.
 
 Maintain one versioned **quality record** in the project's existing spec or evaluation plan. Update it with each confirmed answer. A brief that already contains the following information is enough.
 
-| Stable decision and beneficiary | One unit and eligible population | Minimum and prohibited harm | Acceptable vs excellent examples | Current gap and next benefit | Proof, window and missing rule | Owner, status and revision |
+| Decision, recipient and next action | Eligible unit and current context | Minimum, evidence and fallback | Acceptable, excellent and harmful examples | Behavior code and work to save | Outcome, window and missing rule | Owner, status and revision |
 |---|---|---|---|---|---|---|---|
 
 For example, two sales drafts both obey a no-send instruction. One still leaves the salesperson looking for the agreed deadline. Counting sends cannot distinguish them. Ask whether reduced research is the intended benefit, what the operator would do when the deadline is disputed, and what would prove the draft saved work. Capture both the original commitment and the later correction or approval without inventing a deadline. A useful draft today can become tomorrow’s minimum once the owner agrees.
 
 ## 4. Design evidence that changes a diagnosis
+
+**Make bad behavior findable.** Use the [behavior definitions](references/discovery.md#name-the-behavior-that-gets-in-the-way) for the actions or omissions most likely to cause harm or force rework. Give each a stable code, evidence rule, valid exception and response. Specify where the finding is recorded and how to retrieve it. Link the same code to the evaluation and improvement decision. A missing tag is not evidence that the behavior never occurred.
 
 For each consequential symptom, construct at least two explanations with the same visible result and different fixes. Include a measurement failure and a sound choice with a bad result where plausible. For each pair complete this comparison.
 
@@ -81,7 +85,7 @@ A supplier sees two order notices after a timeout. Two copies of one receipt sug
 
 ## 5. Publish the stage spec and plan, then implement
 
-Use `to-spec` and `to-tickets` or the project's equivalent. Write a versioned tracing section with the domain terms, destination, release boundary and testable conditions before instrumenting anything. Review a `diagram` of the actual path and the failure branch. Link each condition to its ticket, blocker, negative control, responsible role and independent evidence. Resolve material scope changes before executing the affected ticket.
+Use `to-spec` and `to-tickets` or the project's equivalent. Write a versioned tracing section with the domain terms, destination, release boundary and testable conditions before instrumenting anything. Describe the actual path and the failure branch in the agreed format. Link each condition to its ticket, blocker, negative control, responsible role and independent evidence. Resolve material scope changes before executing the affected ticket.
 
 For a build request, follow `implement-spec` and the approved ticket order. Demonstrate the gap, make the smallest change, run the activation checks and record the result. For a design-only request the following is the proposed capture contract.
 
@@ -133,10 +137,10 @@ Walk the full ordinary journey and at least the three highest-risk failures wher
 Lead with a plain-language finding, an example, the limit of the evidence and the next useful action. Show only what the owner needs to decide. Put the detail behind it in linked sections or files.
 
 1. **Workflow map and research.** Give scope, versions, sources, grouping decisions, owners, state changes, exceptions and blind spots.
-2. **Decision register.** For each stable ID give beneficiary, trigger, intended change, existing rule, evidence threshold, acceptable choices, prohibited effects, unresolved assumptions, success and harm measures, timing and preferred display. Preserve confirmed answers and competing views. Include the quality record once and link it by revision from traces, evaluation results and improvement decisions.
+2. **Decision register.** For each stable ID give recipient, next action, work saved, prerequisites, behavior codes, trigger, intended change, existing rule, evidence threshold, acceptable choices, prohibited effects, unresolved assumptions, success and harm measures, timing and preferred display. Preserve confirmed answers and competing views. Include the quality record once and link it by revision from traces, evaluation results and improvement decisions.
 3. **Trace specification.** Supply the populated capture rows, event and field definitions, links, privacy and sampling settings, reconciliation procedure and worked trace.
 4. **Verification and review.** Link each case to its evidence, expected verdict, review procedure and regression test. Report exactly what was checked.
 5. **Ready-to-use handoff.** Address the implementer directly. Name the workflow, revision, package references, authorized limits, freedoms to preserve and open access questions. Order changes by dependency and risk. For each location give the existing signal to reuse, gap, proposed change, acceptance check and rollback. Require isolated tests, confirmation of arrival against independent counts, links, timing, deduplication and privacy, plus a first owner review set. Keep behavior changes, permissions and deployment subject to separate authorization.
 6. **Delivery and eval status.** Include the target, changes, independent evidence of arrival, negative controls, repairs, unverified paths, rollback and the eval owner's first runnable test or the verified experiment receipt, plus the next benefit to examine. Use separate status lines for installation, local proof, target delivery and eval readiness. Say which stage the receiver owns. An interview ends at the next unresolved judgment.
 
-Reconcile branch → decision or obligation → evidence or gap → test → owner response in both directions. Report design coverage and observed coverage separately with units, denominators and unknown scope. Do not count uninspected areas as covered. Each external effect needs an independent confirmation route or explicit unknown. Every proposed improvement needs an outcome and a regression check. If warranted, limit authority recommendations to the affected decision, evidence, uncertainty and review condition. For an authorized transfer, verify the intended receiver and record delivery. Otherwise leave the package ready to use. Close each eligible ticket with the evidence for its own scope. Reopen affected tickets if the term, spec, destination or proof changes. Update the ontology, plan diagram and tracker before continuing.
+Reconcile branch → decision or obligation → evidence or gap → test → owner response in both directions. Report design coverage and observed coverage separately with units, denominators and unknown scope. Do not count uninspected areas as covered. Each external effect needs an independent confirmation route or explicit unknown. Every proposed improvement needs an outcome and a regression check. If warranted, limit authority recommendations to the affected decision, evidence, uncertainty and review condition. For an authorized transfer, verify the intended receiver and record delivery. Otherwise leave the package ready to use. Close each eligible ticket with the evidence for its own scope. Reopen affected tickets if the term, spec, destination or proof changes. Update the ontology, plan and tracker before continuing.

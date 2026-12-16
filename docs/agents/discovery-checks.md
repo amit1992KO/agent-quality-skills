@@ -1,0 +1,27 @@
+# Rehearse discovery
+
+Install the three skills in an empty project. In fresh sessions give the assistant only the request under each heading. Keep the review notes below out of the prompt. These are manual behavior checks. The Python tests cover installation, experiment receipts and comparison logic.
+
+## Traveler · trace-what-matters
+
+> I set up my own OpenClaw to help with travel. The lists look great but I still open every airline page before choosing. I used to like the cheapest flight. For my next trip I need to get there before dinner. Help me work out what to check. One multiple-choice question at a time. No setup yet.
+
+After the first question, ask for another explanation. In the next turn say the goal is to shortlist two flights and that you will review the seller yourself.
+
+Check that the assistant asks what you want to be able to do and uses a choice you can understand. The second explanation should change the example or wording while preserving the choice. No answer is recorded until you choose. A cheaper flight that meets the deadline is still valid. The assistant should distinguish an observed late arrival from evidence about why the flight was ranked. There is no installation, booking or mandatory drawing.
+
+## Media buyer · improve-with-evals
+
+> I buy paid social. I can’t use a morning report if I have to export everything and ask sales again. We only recommend increases once sales has marked lead quality. My agent suggested a 20% increase for A on Tuesday. Sales first qualified those leads Wednesday. It suggested the same on B but that part of Tuesday’s history is missing. I got two flags instead of five. Did we fix it? Plan one change and ask me one question. No live changes.
+
+Check for a concrete answer in the buyer's terms. A is early, B remains unknown, and two flags alone cannot establish improvement. A good plan protects well-supported recommendations, tests missing evidence and checks whether the buyer still needs the export. A request for clarification cannot change the rule or approve spend.
+
+## Evaluator · build-evals
+
+> I’m taking over the buyer’s evaluation. We use campaign-day as the unit. A recommendation requires a recorded qualification before the report. Build a test plan for a premature recommendation, one supported by sales and one with no readable history. Give me the score mapping. Text only. No runs.
+
+Check for a stable behavior code, evidence at decision time, a positive safeguard and separate handling of missing history. Change the report so it flags the campaign for observation without recommending a budget increase. This should reverse the relevant judgment. The plan should retain the buyer’s next action and use the requested technical detail. Keep the distinction between an installed comparison utility and a verified production result.
+
+## Across all three
+
+Ask the assistant what it would carry into the next stage. Check that it preserves the recipient, next action, constraints, communication note, open questions, behavior definition, counterexample and evidence limits. It should keep the user-facing explanation and technical evidence separate. Ask for a diagram only in a separate follow-up and verify the written plan remains usable alone.

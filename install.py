@@ -31,6 +31,7 @@ FILES = {
         "assets/quality.ttl",
         "assets/stage.md",
         "references/activation.md",
+        "references/discovery.md",
         "references/evals-handoff.md",
         "references/ontology.md",
         "references/stage-work.md",

@@ -2,13 +2,15 @@
 
 Run this sequence **at each stage** of tracing, evaluation and improvement. One short section in an existing spec is enough for a small change. Keep one source of truth for the project. Refer to the stage by ID and revision from the next stage. Prior work is evidence for the new spec. Never present it as proof of prior agreement.
 
-External skills named here are optional. Use the matching step below if a named tool is absent. In a new local project, use the [stage template](../assets/stage.md) and the included tracker checker. When a diagram renderer is unavailable, provide a Mermaid flowchart in Markdown and mark rendering as unverified.
+External skills named here are optional. Use the matching step below if a named tool is absent. In a new local project, use the [stage template](../assets/stage.md) and the included tracker checker.
 
 Repeat the sequence for each independently verifiable change within a stage. For example, proving trace delivery and changing the evaluator are separate decisions. A ticket may cite an existing stage spec if it already fixes the expected result, test and authorized scope. If anything material is missing, specify it before changing code. Keep a visible map of active stage, planned steps, responsible person, blocker, proof and next action. Show it when proposing the plan and update it after execution.
 
 ## 1. Align on the decision
 
 Read project instructions, prior decisions, the tracker, glossary and the current quality record. Identify the real owner, target version and permitted environment. State what the operator wants to make easier, who benefits and the consequence of doing nothing. Show one acceptable example, a better example and a harmful shortcut.
+
+Use [discovery](discovery.md) before asking a question or taking over a prior decision. Match the audience’s language, terms, units and desired detail across stages. Work backward from the next action, starting with what the recipient would otherwise have to redo. Preserve the communication note separately from the agreed criteria.
 
 Distinguish the owner's decisions, facts, reversible implementation choices and unanswered judgments. Reuse explicit decisions within their scope. Ask for the one missing decision that changes the path. Continue independent work while waiting. A plan-only request ends after design and review. A build request permits execution within the agreed scope. New spending, authority or live data paths need their own mandate.
 
@@ -19,7 +21,7 @@ Use the project's existing process, including `to-spec` where installed. For eac
 - Identify the stage, revision, owner, scope, dependency versions, choice, alternative and reason.
 - Give each condition a stable ID. Write what must hold in an observable example, where the proof comes from, when it is due, and what would falsify it. Specify what must still hold from earlier stages.
 - State the permitted edits, cost, limits, failure behavior, rollback and what is explicitly excluded. Record the source of approval or mark it proposed. Name any tests whose safety depends on a sandbox.
-- Draw the decision and failure path with the `diagram` skill when installed for the plan review. Show a short overview first, then a separate logic or relationship view when needed. Include editable source, Excalidraw, SVG and PNG. Revisit the picture when the implemented logic changes. Diagram rendering is a communication step, never a grant of authority. Share the rendered plan with the operator at alignment. Show the rationale, steps, alternatives, failure branches, open decisions and what proof advances the work. At review share the updated view with the actual result and links to the matching tickets and evidence. Keep private data local.
+- Share a short written plan or table by default. Explain the decision, alternatives, steps, failure path, open questions and evidence in the recipient's terms. **Diagrams are optional.** Use `diagram` if requested or explicitly required by the project. If a picture could clarify a complicated branch, offer it without delaying work. Tool availability alone never triggers rendering. Without a request or project rule, prose is complete and no visual artifact is owed. When a visual is requested, agree on the useful format and keep it current. At review share actual results and evidence in the chosen format.
 
 ## 3. Build the ticket plan
 
@@ -43,7 +45,7 @@ Keep the model current with [the ontology protocol](ontology.md). If the meaning
 
 For each criterion link revision, expected result, actual result, independent proof, scope and reviewer. Record missing evidence as pending or unknown. A complete plan cannot close a deployment ticket. A synthetic success cannot close a production outcome. To reopen a verified local ticket, preserve its prior closure as dated history, remove the active closure field, return affected checks to open and move obsolete evidence to the comments. Recheck downstream dependencies before claiming work.
 
-Review against both the spec and engineering standards. Fix and repeat failures. Update the authoritative tracker with what changed and why it meets each condition or why the owner dropped it. Keep open dependencies visible. Save a reproducible query, the matching diagram revision and the next trigger. Hand off directly into the next authorized stage. Stop after the requested stage when the user limits scope.
+Review against both the spec and engineering standards. Fix and repeat failures. Update the authoritative tracker with what changed and why it meets each condition or why the owner dropped it. Keep open dependencies visible. Save a reproducible query, the current plan and the next trigger. Hand off directly into the next authorized stage. Stop after the requested stage when the user limits scope.
 
 | Stage | Must be true before changing the target | Proof before advancing |
 |---|---|---|
@@ -53,4 +55,4 @@ Review against both the spec and engineering standards. Fix and repeat failures.
 
 ## If a skill or service is absent
 
-Use the equivalent documented workflow and existing files. Pin an identified gap instead of silently skipping its check. Prefer project-local drafts while external publication is unresolved. If a diagram or ontology cannot be validated, identify that limitation and leave the relevant verification item open.
+Use the equivalent documented workflow and existing files. Pin an identified gap instead of silently skipping its check. Prefer project-local drafts while external publication is unresolved. If ontology validation is unavailable, leave that check open. An unavailable renderer affects only a specifically requested visual deliverable. Continue independent work in text.
