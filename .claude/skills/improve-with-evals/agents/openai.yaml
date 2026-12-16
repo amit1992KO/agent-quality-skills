@@ -1,0 +1,4 @@
+interface:
+  display_name: "Improve With Evals"
+  short_description: "Choose what to improve and measure each change"
+  default_prompt: "Use $improve-with-evals to choose the next outcome, test one change and track whether it lasts."

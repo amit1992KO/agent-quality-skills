@@ -4,7 +4,7 @@ This repository distributes three related skills for people building agents. Kee
 
 ## Run it
 
-Read [README.md](README.md) for installation, prompts and the synthetic example. From a checkout with Python 3.12, install the test dependencies with `python -m pip install -r requirements-dev.txt`, then run `python -m pytest -q`. Check formatting with `ruff format --check .` and lint with `ruff check .`. Run `pyright` for types. The tests need no model or provider credentials.
+Read [README.md](README.md) for installation, prompts and the synthetic example. From a checkout with Python 3.12, install the test dependencies with `python -m pip install -r requirements-dev.txt`, then run `python -m pytest -q`. Check formatting with `ruff format --check . .claude/skills` and lint with `ruff check . .claude/skills`. Run `pyright --pythonpath "$(command -v python)"` for types. The tests need no model or provider credentials.
 
 ## How it runs
 
@@ -15,6 +15,8 @@ The CI workflow tests changes on pushes and pull requests. One integration test 
 - `.claude/skills/` contains the three source directories. `.agents/skills` points to the same files. Keep their sibling references intact.
 - Each skill includes its instructions, optional metadata and supporting files. Test its Python utilities through their public interfaces.
 - `examples/` contains the synthetic demonstration. `tests/` covers the distributed package.
+- `install.py` copies the three skill directories into another project. Keep its list of allowed files in sync with the sources.
+- [Contributing](CONTRIBUTING.md) covers test setup and the public review process. [.github/workflows/ci.yml](.github/workflows/ci.yml) runs the checks.
 - [GLOSSARY.md](GLOSSARY.md) and [design decisions](docs/adr/) define the shared vocabulary and boundaries.
 
 ## Agent skills

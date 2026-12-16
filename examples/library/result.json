@@ -1,0 +1,68 @@
+[
+  {
+    "decision": "reject",
+    "baseline": "regular",
+    "candidate": "guess",
+    "minimum_gain": 1,
+    "goal": {
+      "total": 3,
+      "before": 1,
+      "after": 3
+    },
+    "by_slice": {
+      "published": {
+        "total": 2,
+        "before": 0,
+        "after": 2
+      },
+      "regular": {
+        "total": 1,
+        "before": 1,
+        "after": 1
+      }
+    },
+    "gains": [
+      "early",
+      "late"
+    ],
+    "losses": [
+      "disputed"
+    ],
+    "blocked": [
+      "disputed"
+    ],
+    "unknown": [],
+    "remaining": []
+  },
+  {
+    "decision": "promising",
+    "baseline": "regular",
+    "candidate": "checked",
+    "minimum_gain": 1,
+    "goal": {
+      "total": 3,
+      "before": 1,
+      "after": 3
+    },
+    "by_slice": {
+      "published": {
+        "total": 2,
+        "before": 0,
+        "after": 2
+      },
+      "regular": {
+        "total": 1,
+        "before": 1,
+        "after": 1
+      }
+    },
+    "gains": [
+      "early",
+      "late"
+    ],
+    "losses": [],
+    "blocked": [],
+    "unknown": [],
+    "remaining": []
+  }
+]

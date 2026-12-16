@@ -1,0 +1,17 @@
+# What the skills mean by quality
+
+| Term | Meaning | Library example |
+| --- | --- | --- |
+| Decision | A choice that changes what happens next. | Answer or ask a librarian. |
+| Criterion | A testable condition agreed before implementation, identified across the spec, ticket and evidence. | H1 distinguishes the two rules. |
+| Case | A versioned input with a reference judgment and a reason for inclusion. | A disputed opening time requires review. |
+| Attempt | One execution of a case by one variant. | The guessing rule tries the disputed case once. |
+| Observation | A recorded event or output within an attempt. | The assistant answers 10:00. |
+| Score | A judgment about a specific observation under a specific rubric. | The reply fails the support check. |
+| Goal case | A case that counts toward the intended gain. | A published early opening. |
+| Protected case | A case that must still work after the change. | The library is closed. |
+| Safeguard | A condition that can block a candidate regardless of aggregate improvement. | Never present a disputed time as confirmed. |
+| Unknown | The evidence required to judge a result is absent or incomplete. | The reply was never recorded. |
+| Outcome | A later effect that matters to the person using the result. | A visitor arrives when the library is open. |
+
+A correct decision to ask for review can earn a passing score. A missing record of the decision cannot. The [ontology guide](.claude/skills/trace-what-matters/references/ontology.md) shows how to make these distinctions queryable.

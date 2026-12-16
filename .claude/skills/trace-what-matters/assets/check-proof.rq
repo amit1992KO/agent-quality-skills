@@ -1,0 +1,9 @@
+PREFIX aq: <urn:agent-quality:>
+
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?ticket ?id ?path WHERE {
+  ?ticket aq:covers ?criterion ; aq:state "verified" .
+  ?spec aq:defines ?criterion .
+  ?criterion rdfs:label ?id ; aq:proof ?evidence .
+  ?evidence aq:source ?path .
+} ORDER BY ?ticket ?id

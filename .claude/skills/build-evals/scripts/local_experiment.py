@@ -1,0 +1,352 @@
+"""Create a synthetic dataset, run code evaluators and verify local Langfuse receipts.
+
+Run only as an isolated child process with trusted, pure tasks and synthetic inputs.
+Langfuse 5.3.0 and langfuse-lite 0.1.2. No hosted configuration or real operations.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import time
+from collections.abc import Callable, Mapping
+from copy import deepcopy
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+Record = dict[str, Any]
+Task = Callable[[Record], Record]
+Grade = Callable[[Record, Record, Record], dict[str, int]]
+ENV = "synthetic-eval"
+
+
+@dataclass(frozen=True)
+class Study:
+    suite: str
+    metric: str
+    rubric: str
+    guards: tuple[str, ...]
+    cases: tuple[Record, ...]
+    grade: Grade
+    retain_synthetic_outputs: bool = False
+
+
+def require(ok: bool, message: str) -> None:
+    if not ok:
+        raise ValueError(message)
+
+
+def digest(data: Any) -> str:
+    raw = json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def verify_scores(
+    scores: list[Record], trace: str, task: str, expected: dict[str, int]
+) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for score in scores:
+        subject = score.get("subject") or {}
+        name = score.get("name")
+        require(
+            score.get("project_id") == "local" and score.get("environment") == ENV,
+            "score in wrong project or environment",
+        )
+        require(
+            subject.get("kind") == "observation"
+            and subject.get("trace_id") == trace
+            and subject.get("id") == task,
+            "wrong score subject",
+        )
+        require(
+            name in expected and name not in found and score["value"] == expected[name],
+            "wrong or duplicate score",
+        )
+        require(isinstance(score["id"], str) and bool(score["id"]), "missing score ID")
+        found[str(name)] = score["id"]
+    require(
+        set(found) == set(expected) and len(set(found.values())) == len(expected),
+        "missing or reused score",
+    )
+    return found
+
+
+def checked(
+    study: Study, inputs: Record, output: Record, target: Record
+) -> dict[str, int]:
+    values = study.grade(deepcopy(inputs), deepcopy(output), deepcopy(target))
+    require(
+        set(values) == {"quality", *study.guards}
+        and all(type(x) is int and x in (0, 1) for x in values.values()),
+        "missing or invalid score",
+    )
+    return values
+
+
+def read_row(
+    client: Any, study: Study, case: Record, item: Any, dataset_id: str, run_name: str
+) -> Record:
+    trace = item.trace_id
+    expected = checked(study, case["input"], item.output, case["target"])
+    for delay in (0, 0.05, 0.2, 0.5):
+        time.sleep(delay)
+        obs = client.api.observations.get_many(
+            trace_id=trace, fields="core,basic,io,metadata"
+        )
+        scores = client.api.scores.get_many(trace_id=trace, fields="subject")
+        require(not obs.meta.cursor and not scores.meta.cursor, "unexpected pagination")
+        if len(obs.data) >= 4 and len(scores.data) >= len(expected):
+            break
+    else:
+        raise ValueError("incomplete readback")
+    nodes = {o.name: o for o in obs.data}
+    require(
+        len(nodes) == len(obs.data) == 4
+        and set(nodes)
+        == {
+            "experiment-item-run",
+            "experiment-item-task",
+            "experiment-item-evaluation",
+            "grade_item",
+        },
+        "unexpected observation set",
+    )
+    require(
+        all(
+            o.trace_id == trace
+            and o.project_id == "local"
+            and o.environment == "sdk-experiment"
+            and o.end_time is not None
+            and o.end_time >= o.start_time
+            for o in obs.data
+        ),
+        "invalid observation",
+    )
+    root = nodes["experiment-item-run"]
+    task = nodes["experiment-item-task"]
+    branch = nodes["experiment-item-evaluation"]
+    require(
+        root.parent_observation_id is None
+        and task.parent_observation_id == root.id
+        and branch.parent_observation_id == root.id
+        and nodes["grade_item"].parent_observation_id == branch.id,
+        "broken parent",
+    )
+    require(
+        root.metadata["dataset_id"] == dataset_id
+        and root.metadata["dataset_item_id"] == item.item.id
+        and root.metadata["experiment_run_name"] == run_name,
+        "wrong dataset link",
+    )
+    require(
+        json.loads(task.input) == case["input"]
+        and json.loads(task.output) == item.output
+        and json.loads(root.output) == item.output,
+        "task data differs",
+    )
+    ids = verify_scores([s.model_dump() for s in scores.data], trace, task.id, expected)
+    return {
+        "id": case["id"],
+        "group": case["group"],
+        "slice": case["slice"],
+        "trace": trace,
+        "observation": task.id,
+        "dataset_item": item.item.id,
+        "scores": expected,
+        "score_ids": ids,
+        "output_hash": digest(item.output),
+        **(
+            {"synthetic_output": json.loads(task.output)}
+            if study.retain_synthetic_outputs
+            else {}
+        ),
+    }
+
+
+def one_run(
+    client: Any, study: Study, data: Any, revision: str, fn: Task, population: str
+) -> Record:
+    from langfuse.experiment import Evaluation
+
+    def task(*, item: Any, **kwargs: Any) -> Record:
+        # Keep reference answers and grading metadata out of the application.
+        return fn(deepcopy(item.input))
+
+    def grade_item(
+        *, input: Record, output: Record, expected_output: Record, **kwargs: Any
+    ) -> list[Evaluation]:
+        grades = checked(study, input, output, expected_output)
+        return [Evaluation(name=k, value=v) for k, v in grades.items()]
+
+    since = datetime.now(UTC) - timedelta(minutes=1)
+    run = client.run_experiment(
+        name=study.suite,
+        run_name=revision,
+        data=data.items,
+        task=task,
+        evaluators=[grade_item],
+        max_concurrency=1,
+    )
+    client.flush()
+    result = client.api.experiments.list_items(
+        experiment_id=run.experiment_id, from_start_time=since, limit=50
+    )
+    runs = client.api.experiments.list(
+        id=run.experiment_id, from_start_time=since, limit=50
+    )
+    # Lite 0.1.2 can return other runs despite the ID filter. Always match locally.
+    matched = [r for r in runs.data if r.id == run.experiment_id]
+    require(
+        not result.meta.cursor and not runs.meta.cursor and len(matched) == 1,
+        "unconfirmed experiment",
+    )
+    header = matched[0]
+    require(
+        header.id == run.experiment_id
+        and header.dataset_id == data.id
+        and header.name == revision
+        and header.item_count == len(study.cases),
+        "wrong experiment counts",
+    )
+    by_id = {r.item.metadata["case"]: r for r in run.item_results}
+    require(
+        len(by_id) == len(run.item_results) == len(result.data) == len(study.cases),
+        "missing or repeated item",
+    )
+    wanted = {(r.trace_id, r.item.id) for r in by_id.values()}
+    require(
+        len({trace for trace, _ in wanted}) == len(study.cases)
+        and {(i.trace_id, i.experiment_item_id) for i in result.data} == wanted
+        and all(
+            i.experiment_id == header.id and i.experiment_dataset_id == data.id
+            for i in result.data
+        ),
+        "case attached to wrong run",
+    )
+    rows = [
+        read_row(client, study, c, by_id[c["id"]], data.id, revision)
+        for c in study.cases
+    ]
+    return {
+        "schema": 1,
+        "suite": study.suite,
+        "metric": study.metric,
+        "rubric": study.rubric,
+        "guards": list(study.guards),
+        "environment": "local-synthetic",
+        "population": population,
+        "dataset": data.id,
+        "expected": sorted(c["id"] for c in study.cases),
+        "revision": revision,
+        "experiment": header.id,
+        "recorded_at": datetime.now(UTC).isoformat(),
+        "verified": True,
+        "rows": rows,
+    }
+
+
+def run_local(study: Study, variants: Mapping[str, Task]) -> list[Record]:
+    """Use a fresh server. Retaining synthetic outputs requires explicit opt-in."""
+    require(bool(sys.flags.isolated and sys.dont_write_bytecode), "use python -I -B")
+    require("langfuse" not in sys.modules, "start in a clean child process")
+    require(
+        0 < len(study.cases) <= 50 and bool(variants), "use 1-50 cases and a variant"
+    )
+    require(
+        bool(study.guards)
+        and "quality" not in study.guards
+        and len(set(study.guards)) == len(study.guards),
+        "invalid guards",
+    )
+    manifest = {c["id"]: c for c in study.cases}
+    require(len(manifest) == len(study.cases), "duplicate case")
+    for c in study.cases:
+        require(
+            c["group"] in ("goal", "protect")
+            and bool(c["slice"])
+            and bool(c["id"])
+            and isinstance(c["input"], dict)
+            and isinstance(c["target"], dict),
+            "invalid case",
+        )
+    fingerprint = digest(manifest)
+    for k in tuple(os.environ):
+        if k.upper().startswith(
+            ("LANGFUSE_", "LANGSMITH_", "LANGCHAIN_", "OTEL_")
+        ) or k.upper().endswith("_PROXY"):
+            del os.environ[k]
+    os.environ.update(DO_NOT_TRACK="1", TELEMETRY_ENABLED="false", NO_PROXY="*")
+    from langfuse_lite import serve
+
+    with serve(host="127.0.0.1") as lite:
+        require(lite.url.startswith("http://127.0.0.1:"), "expected loopback")
+        os.environ.update(lite.env)
+        from langfuse import Langfuse
+
+        client = Langfuse(base_url=lite.url, environment=ENV, timeout=3)
+        try:
+            dataset = client.create_dataset(
+                name=study.suite, metadata={"sha256": fingerprint}
+            )
+            for c in study.cases:
+                client.create_dataset_item(
+                    dataset_name=dataset.name,
+                    input=c["input"],
+                    expected_output=c["target"],
+                    metadata={
+                        "case": c["id"],
+                        "slice": c["slice"],
+                        "group": c["group"],
+                    },
+                )
+            data = client.get_dataset(dataset.name)
+            actual = {
+                i.metadata["case"]: {
+                    "id": i.metadata["case"],
+                    "group": i.metadata["group"],
+                    "slice": i.metadata["slice"],
+                    "input": i.input,
+                    "target": i.expected_output,
+                }
+                for i in data.items
+            }
+            require(
+                data.id == dataset.id
+                and len(data.items) == len(actual)
+                and digest(actual) == fingerprint,
+                "dataset roundtrip failed",
+            )
+            return [
+                one_run(client, study, data, name, fn, fingerprint)
+                for name, fn in variants.items()
+            ]
+        finally:
+            client.shutdown()
+
+
+def smoke_test() -> Record:
+    def grade(inputs: Record, output: Record, target: Record) -> dict[str, int]:
+        return {
+            "quality": int(output == target),
+            "in_range": int(output["n"] in (0, 1)),
+        }
+
+    cases = tuple(
+        {
+            "id": key,
+            "group": "goal",
+            "slice": "example",
+            "input": {"value": n},
+            "target": {"n": n},
+        }
+        for n, key in enumerate(("x", "y"))
+    )
+    study = Study("smoke", "match", "exact-v1", ("in_range",), cases, grade)
+    return run_local(study, {"constant": lambda inputs: {"n": 0}})[0]
+
+
+if __name__ == "__main__":
+    print(json.dumps(smoke_test(), indent=2))

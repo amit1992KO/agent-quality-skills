@@ -1,0 +1,17 @@
+# Keep one definition of success across three skills
+
+Accepted for the initial distribution.
+
+## Context
+
+Tracing, evaluation and improvement answer different questions. A trace can arrive without proving an action was appropriate. A higher score can hide a lost capability. A passing offline run can leave the actual user outcome unresolved.
+
+## Decision
+
+Keep three independently invocable skills in sibling directories. Give each stage an agreed criterion, a version and a source of evidence. The evaluation reuses the decision and evidence standard found during tracing. The comparison fixes the population and rubric before measuring change. A later outcome can reopen the original criterion.
+
+Choose a project’s existing tools first. Ship a local Markdown tracker, a queryable example and a deterministic comparison so the method remains usable without a particular vendor. The optional provider adapter exercises dataset creation and destination readback on synthetic data.
+
+## Consequences
+
+Installing the set together keeps cross-references intact. Receipts support repeatable comparisons while the originating system remains responsible for the facts. A graph can detect a missing relationship and a digest can detect a change. Neither can establish that a person approved the work. Stochastic tasks and delayed outcomes require additional study design beyond the bundled example.

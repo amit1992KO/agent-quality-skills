@@ -1,0 +1,168 @@
+@prefix aq: <urn:agent-quality:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+aq:model a owl:Ontology ; rdfs:label "Agent quality and evidence" ; owl:versionInfo "1.0" .
+
+aq:StageSpec a owl:Class ;
+    rdfs:label "stage spec" ; rdfs:comment "One version of the agreed decision, limits and required behavior for a stage." .
+
+aq:Ticket a owl:Class ;
+    rdfs:label "ticket" ; rdfs:comment "A unit of planned work with dependencies and a verifiable exit." .
+
+aq:Criterion a owl:Class ;
+    rdfs:label "criterion" ; rdfs:comment "An observable condition in one stage specification." .
+
+aq:Evidence a owl:Class ;
+    rdfs:label "evidence" ; rdfs:comment "An independently checkable artifact in a defined environment and scope." .
+
+aq:Experiment a owl:Class ;
+    rdfs:label "experiment" ; rdfs:comment "One controlled execution of a candidate revision on a fixed case population." .
+
+aq:Case a owl:Class ;
+    rdfs:label "case" ; rdfs:comment "A versioned example with starting facts and a reference judgment." .
+
+aq:Attempt a owl:Class ;
+    rdfs:label "attempt" ; rdfs:comment "One execution of one case in one experiment." .
+
+aq:Observation a owl:Class ;
+    rdfs:label "observation" ; rdfs:comment "An identified operation recorded within an attempt." .
+
+aq:Score a owl:Class ;
+    rdfs:label "score" ; rdfs:comment "One judgment of a named measure on an observation, under a defined rubric." .
+
+aq:Review a owl:Class ;
+    rdfs:label "review" ; rdfs:comment "A decision comparing a baseline and a candidate on the same population." .
+
+aq:Outcome a owl:Class ;
+    rdfs:label "outcome" ; rdfs:comment "A later effect on the beneficiary, evaluated in its own observation window." .
+
+aq:defines a owl:ObjectProperty ;
+    rdfs:label "defines" ; rdfs:comment "A stage specification sets this condition." ;
+    rdfs:domain aq:StageSpec ; rdfs:range aq:Criterion .
+
+aq:covers a owl:ObjectProperty ;
+    rdfs:label "covers" ; rdfs:comment "A ticket is accountable for verifying this condition." ;
+    rdfs:domain aq:Ticket ; rdfs:range aq:Criterion .
+
+aq:blockedBy a owl:ObjectProperty ;
+    rdfs:label "blocked by" ; rdfs:comment "A ticket requires a verified predecessor before execution." ;
+    rdfs:domain aq:Ticket ; rdfs:range aq:Ticket .
+
+aq:proof a owl:ObjectProperty ;
+    rdfs:label "proof" ; rdfs:comment "Evidence offered to support a specific condition." ;
+    rdfs:domain aq:Criterion ; rdfs:range aq:Evidence .
+
+aq:records a owl:ObjectProperty ;
+    rdfs:label "records" ; rdfs:comment "An artifact contains the historical results of this experiment." ;
+    rdfs:domain aq:Evidence ; rdfs:range aq:Experiment .
+
+aq:includes a owl:ObjectProperty ;
+    rdfs:label "includes" ; rdfs:comment "This run includes the distinct execution." ;
+    rdfs:domain aq:Experiment ; rdfs:range aq:Attempt .
+
+aq:tests a owl:ObjectProperty ;
+    rdfs:label "tests" ; rdfs:comment "This execution addresses this example." ;
+    rdfs:domain aq:Attempt ; rdfs:range aq:Case .
+
+aq:produces a owl:ObjectProperty ;
+    rdfs:label "produces" ; rdfs:comment "This observation belongs to this attempt." ;
+    rdfs:domain aq:Attempt ; rdfs:range aq:Observation .
+
+aq:targets a owl:ObjectProperty ;
+    rdfs:label "targets" ; rdfs:comment "This score belongs to this exact observation." ;
+    rdfs:domain aq:Score ; rdfs:range aq:Observation .
+
+aq:baseline a owl:ObjectProperty ;
+    rdfs:label "baseline" ; rdfs:comment "The reference run in a paired decision." ;
+    rdfs:domain aq:Review ; rdfs:range aq:Experiment .
+
+aq:candidate a owl:ObjectProperty ;
+    rdfs:label "candidate" ; rdfs:comment "The proposed alternative run in a paired decision." ;
+    rdfs:domain aq:Review ; rdfs:range aq:Experiment .
+
+aq:checksLater a owl:ObjectProperty ;
+    rdfs:label "checks later" ; rdfs:comment "The later result that would test the decision." ;
+    rdfs:domain aq:Review ; rdfs:range aq:Outcome .
+
+aq:reopens a owl:ObjectProperty ;
+    rdfs:label "reopens" ; rdfs:comment "An adverse or unresolved result returns the question to the responsible stage." ;
+    rdfs:domain aq:Outcome ; rdfs:range aq:StageSpec .
+
+aq:revision a owl:DatatypeProperty ;
+    rdfs:label "revision" ; rdfs:comment "Identity of the specification in force." ;
+    rdfs:domain aq:StageSpec ; rdfs:range xsd:string .
+
+aq:scope a owl:DatatypeProperty ;
+    rdfs:label "scope" ; rdfs:comment "Boundary within which evidence can support a claim." ;
+    rdfs:domain aq:StageSpec ; rdfs:range xsd:string .
+
+aq:state a owl:DatatypeProperty ;
+    rdfs:label "state" ; rdfs:comment "Recorded execution state in the owning tracker." ;
+    rdfs:domain aq:Ticket ; rdfs:range xsd:string .
+
+aq:source a owl:DatatypeProperty ;
+    rdfs:label "source" ; rdfs:comment "Project-relative evidence pointer." ;
+    rdfs:domain aq:Evidence ; rdfs:range xsd:string .
+
+aq:digest a owl:DatatypeProperty ;
+    rdfs:label "digest" ; rdfs:comment "SHA-256 of the referenced evidence." ;
+    rdfs:domain aq:Evidence ; rdfs:range xsd:string .
+
+aq:population a owl:DatatypeProperty ;
+    rdfs:label "population" ; rdfs:comment "Digest of the starting cases, labels and group assignments." ;
+    rdfs:domain aq:Experiment ; rdfs:range xsd:string .
+
+aq:rubric a owl:DatatypeProperty ;
+    rdfs:label "rubric" ; rdfs:comment "Versioned standard used to judge outputs." ;
+    rdfs:domain aq:Experiment ; rdfs:range xsd:string .
+
+aq:variant a owl:DatatypeProperty ;
+    rdfs:label "variant" ; rdfs:comment "Named behavior under test." ;
+    rdfs:domain aq:Experiment ; rdfs:range xsd:string .
+
+aq:runTime a owl:DatatypeProperty ;
+    rdfs:label "run time" ; rdfs:comment "Time recorded by the experiment runner with offset." ;
+    rdfs:domain aq:Experiment ; rdfs:range xsd:dateTime .
+
+aq:group a owl:DatatypeProperty ;
+    rdfs:label "group" ; rdfs:comment "Role of this case in the comparison." ;
+    rdfs:domain aq:Case ; rdfs:range xsd:string .
+
+aq:traceId a owl:DatatypeProperty ;
+    rdfs:label "trace id" ; rdfs:comment "Provider trace identity for this execution." ;
+    rdfs:domain aq:Attempt ; rdfs:range xsd:string .
+
+aq:measure a owl:DatatypeProperty ;
+    rdfs:label "measure" ; rdfs:comment "Scored property of the subject." ;
+    rdfs:domain aq:Score ; rdfs:range xsd:string .
+
+aq:value a owl:DatatypeProperty ;
+    rdfs:label "value" ; rdfs:comment "Binary score for the named assertion. One means favorable." ;
+    rdfs:domain aq:Score ; rdfs:range xsd:integer .
+
+aq:disposition a owl:DatatypeProperty ;
+    rdfs:label "disposition" ; rdfs:comment "Recorded experimental decision, independent of release authority." ;
+    rdfs:domain aq:Review ; rdfs:range xsd:string .
+
+aq:outcomeState a owl:DatatypeProperty ;
+    rdfs:label "outcome state" ; rdfs:comment "Status of the later evidence needed to establish benefit." ;
+    rdfs:domain aq:Outcome ; rdfs:range xsd:string .
+
+aq:specifiedIn a owl:ObjectProperty ;
+    rdfs:label "specified in" ; rdfs:comment "The reviewed specification document, including the decision boundary." ;
+    rdfs:domain aq:StageSpec ; rdfs:range aq:Evidence .
+
+aq:trackedIn a owl:ObjectProperty ;
+    rdfs:label "tracked in" ; rdfs:comment "The owning ticket record including closure history." ;
+    rdfs:domain aq:Ticket ; rdfs:range aq:Evidence .
+
+aq:alignment a owl:DatatypeProperty ;
+    rdfs:label "alignment" ; rdfs:comment "Whether agreement covers this exact scope. A proposed scope awaits a decision." ;
+    rdfs:domain aq:StageSpec ; rdfs:range xsd:string .
+
+aq:awaits a owl:ObjectProperty ;
+    rdfs:label "awaits" ; rdfs:comment "The work that would establish the outcome when it becomes observable." ;
+    rdfs:domain aq:Outcome ; rdfs:range aq:Ticket .

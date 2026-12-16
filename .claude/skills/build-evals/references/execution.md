@@ -1,0 +1,40 @@
+# Run the experiment and prove what happened
+
+First read the [stage workflow](../../trace-what-matters/references/stage-work.md). Resolve the evaluation spec, authority, tickets, blockers, ontology and diagram. Freeze the cases, evidence and decision rule before a write or paid run.
+
+## Reuse what is installed
+
+Use the owning project’s runner, data model and required checks. A new provider is unnecessary when the current runner can reproduce inputs, score independently and preserve evidence. For hosted experiments verify credentials by scope without exposing their values. Confirm organization, project, region, readback, visibility, retention, quota, model spend and rollback first. Keep approved data local when export is out of scope.
+
+| Need | Existing route |
+|---|---|
+| Find a decision or explain a missing signal | `trace-what-matters` and the project's audit, workflow and destination records |
+| Choose labels and implement experiments | Provider skill and documented SDK. For Langfuse read `setting-up-evals` and `create-dataset`. Verify the [dataset contract](https://langfuse.com/academy/datasets), [choice of metric](https://langfuse.com/academy/evaluate/choosing-what-to-evaluate), [evaluator design](https://langfuse.com/academy/evaluate/writing-evaluators) and [experiment API](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk). For an existing LangSmith installation use [LangChain’s experiment skill](https://github.com/langchain-ai/langchain-skills) and the existing workspace. |
+| Capture edits or review outcomes | Provider feedback skill. Keep observed actions separate from inferred satisfaction. Sample nonresponses independently. |
+| Calibrate a judge | Provider judge-calibration workflow. Score held-out human labels and report disagreements by slice and direction. |
+| Bug, changed behavior or release | `diagnosing-bugs`, `tdd`, existing CI and provider CI guidance. When available use gstack `eval-plan` for paid experiment design and spending limits. |
+
+For Langfuse, review the goal, source distribution, input/target/metadata schema, initial sample and metric set with the operator before creating a live dataset or evaluator. A synthetic prototype never certifies user labels. Keep the evaluated model blind to targets and future data. Keep grader instructions independent of untrusted content.
+
+## Execution sequence
+
+1. **Freeze.** Record run ID, scope, manifest and dataset versions, variant, dependencies, scorer and configuration, environment, repetitions, budget, representative slices and desired effect. Capture the expected case keys independently of the runner. For hot or variable data freeze clock and initial state. Assign fresh attempt IDs and stable logical IDs.
+2. **Exercise.** Reset state per attempt. Run a known success, failure, ambiguous record and acceptable alternative through the intended adapter. Verify observable destination state for actual effects. Inspect the grading result after removing the decisive evidence. Test a duplicate attempt and a score pointed at another item. Keep tool calls stubbed where effects are outside scope.
+3. **Run.** Create the dataset through the provider or use the existing immutable version. Fetch and compare it. Register code evaluators, run the baseline, save receipts. Repeat the same way for each candidate. On a callback error isolate the affected case, retain the attempted run and withhold completion. Record billed usage, time, skipped jobs, missing jobs and failed measurement separately.
+4. **Reconcile.** After flush, query the exact requested experiment and dataset in the approved project. Follow pages. Check expected versus observed sets in both directions, one result per intended attempt, item IDs, parentage, target observation, score type, name and value. Verify privacy and destination. Retry reads with a bounded deadline. Fix and retest a known fault before accepting results. Preserve the previous verified baseline when evidence is incomplete.
+5. **Wire the next run.** Reuse a project event such as an approved candidate change or a matured feedback batch. For CI, expose distinct failed, incomplete and passed states, make checks visible to the existing release process, and test a deliberate regression and its recovery. For online evals, check scope on a read-only sample, bound volume, test deduplication and disable on leakage or drift. Save the stop command and verify it when authorized.
+
+## Optional local implementation
+
+Use [local_experiment.py](../scripts/local_experiment.py) for a small synthetic binary experiment when no native isolated adapter exists. It runs the [Langfuse SDK against Langfuse Lite](https://langfuse.com/docs/langfuse-lite), creates a disposable dataset, runs provider-native experiments with code evaluators and verifies the returned observations and scores at the destination. It needs Python 3.12, `langfuse==5.3.0` and `langfuse-lite==0.1.2` in a disposable environment. Run from this skill folder.
+
+```sh
+python -I -B scripts/local_experiment.py
+python -B -m pytest -q -p no:cacheprovider scripts
+```
+
+The smoke test returns two items with one correct and one intentionally wrong answer. For an application adapter, import the module in a fresh isolated child. Build a `Study` with suite, metric, rubric revision, guard names, a tuple of cases and a pure grade function. Each case has `id`, `slice`, `group` (`goal` or `protect`), `input` and `target`. Call `run_local(study, {"baseline": old_task, "candidate": new_task})`. Tasks receive only a copy of the input. A grade function receives input, returned object and independent target. Return integer `quality` and each named guard, each 0 or 1 with 1 favorable. Preserve an actual unknown in the task output. Award correct uncertainty only if the reference explicitly calls for it. Use a richer project evaluator when the score itself is unresolved. The optional `retain_synthetic_outputs=True` saves the exact verified synthetic response for future regrading. The default stores hashes only.
+
+This narrow adapter supports up to 50 items per run and one deterministic attempt per item. It expects the pinned SDK's span names and validates the exact score subjects. The experiment server and database disappear on exit. Save the returned receipts outside the temporary database under a fresh run key. Record versions and a safe pointer to the immutable candidate output for future regrading. Hashes alone cannot reconstruct outputs.
+
+Keep inputs, outputs and metadata synthetic. The SDK records evaluator inputs including reference values. Only run trusted pure functions. Process isolation and a loopback address do not sandbox arbitrary code. This adapter intentionally refuses an already initialized SDK. A passing local run establishes no hosted or live result.

@@ -1,0 +1,9 @@
+# Reproduce the public tests on Python 3.12. No dependency is needed for installation.
+langfuse==5.3.0
+langfuse-lite==0.1.2
+pytest==9.2.0
+PyYAML==6.0.3
+rdflib==7.6.0
+pyshacl==0.40.2
+ruff==0.15.4
+pyright==1.1.408

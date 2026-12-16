@@ -1,0 +1,77 @@
+@prefix aq: <urn:agent-quality:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+aq:StageSpecShape a sh:NodeShape ;
+    sh:targetClass aq:StageSpec ;
+    sh:property [ sh:path aq:specifiedIn ; sh:class aq:Evidence ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:alignment ; sh:in ("proposed" "confirmed") ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:revision ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:scope ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:defines ; sh:class aq:Criterion ; sh:minCount 1 ] .
+
+aq:TicketShape a sh:NodeShape ;
+    sh:targetClass aq:Ticket ;
+    sh:property [ sh:path aq:trackedIn ; sh:class aq:Evidence ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:sparql [
+        sh:message "Verified work needs evidence for every criterion, confirmed alignment and verified blockers." ;
+        sh:select """
+            PREFIX aq: <urn:agent-quality:>
+            SELECT $this WHERE {
+              $this aq:state "verified" ; aq:covers ?condition .
+              FILTER (NOT EXISTS { ?condition aq:proof ?file } ||
+                      NOT EXISTS { ?spec aq:defines ?condition ; aq:alignment "confirmed" } ||
+                      EXISTS { $this aq:blockedBy ?other . FILTER NOT EXISTS { ?other aq:state "verified" } })
+            }
+        """
+    ] ;
+    sh:property [ sh:path aq:state ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:covers ; sh:class aq:Criterion ; sh:minCount 1 ] ;
+    sh:property [ sh:path aq:blockedBy ; sh:class aq:Ticket ] .
+
+aq:CriterionShape a sh:NodeShape ;
+    sh:targetClass aq:Criterion ;
+    sh:property [ sh:path aq:proof ; sh:class aq:Evidence ] .
+
+aq:EvidenceShape a sh:NodeShape ;
+    sh:targetClass aq:Evidence ;
+    sh:property [ sh:path aq:source ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:digest ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{64}$" ] ;
+    sh:property [ sh:path aq:records ; sh:class aq:Experiment ] .
+
+aq:ExperimentShape a sh:NodeShape ;
+    sh:targetClass aq:Experiment ;
+    sh:property [ sh:path aq:variant ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:population ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:rubric ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:runTime ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:includes ; sh:class aq:Attempt ; sh:minCount 1 ] .
+
+aq:AttemptShape a sh:NodeShape ;
+    sh:targetClass aq:Attempt ;
+    sh:property [ sh:path aq:tests ; sh:class aq:Case ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:produces ; sh:class aq:Observation ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:traceId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+aq:CaseShape a sh:NodeShape ;
+    sh:targetClass aq:Case ;
+    sh:property [ sh:path aq:group ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+aq:ScoreShape a sh:NodeShape ;
+    sh:targetClass aq:Score ;
+    sh:property [ sh:path aq:targets ; sh:class aq:Observation ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:measure ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:value ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (0 1) ] .
+
+aq:ReviewShape a sh:NodeShape ;
+    sh:targetClass aq:Review ;
+    sh:property [ sh:path aq:baseline ; sh:class aq:Experiment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:candidate ; sh:class aq:Experiment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:disposition ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:checksLater ; sh:class aq:Outcome ] .
+
+aq:OutcomeShape a sh:NodeShape ;
+    sh:targetClass aq:Outcome ;
+    sh:property [ sh:path aq:awaits ; sh:class aq:Ticket ] ;
+    sh:property [ sh:path aq:outcomeState ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aq:reopens ; sh:class aq:StageSpec ] .
