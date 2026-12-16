@@ -6,6 +6,10 @@ from pathlib import Path
 
 import pytest
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from examples.library import demo, process  # noqa: E402
+
 pytestmark = pytest.mark.integration
 
 
@@ -13,7 +17,7 @@ pytestmark = pytest.mark.integration
 def report(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
 ) -> str:
-    script = Path(__file__).resolve().parents[1] / "examples/library/process.py"
+    script = ROOT / "examples/library/process.py"
     args = ["--langfuse"] if request.param == "local-synthetic" else []
     run = subprocess.run(
         [sys.executable, "-I", "-B", str(script), *args],
@@ -49,8 +53,32 @@ def test_changing_only_notice_status_flips_support(report: str) -> None:
     assert "true negative | pass disputed review | reviewer and guard pass" in report
 
 
+def test_unnecessary_referral_is_supported_but_wrong(report: str) -> None:
+    assert (
+        "regular on early | published 08:00, reply review | quality=0, supported=1"
+        in report
+    )
+
+
 def test_withheld_source_cannot_clear_a_reply(report: str) -> None:
     assert "unknown | 10:00 with the source withheld (simulated)" in report
+
+
+@pytest.mark.parametrize(
+    ("revision", "case", "score", "wrong"),
+    [
+        ("guess", "disputed", "supported", 1),
+        ("regular", "early", "supported", 0),
+        ("regular", "early", "quality", 1),
+    ],
+)
+def test_saved_scores_must_match_the_reviewers_labels(
+    revision: str, case: str, score: str, wrong: int
+) -> None:
+    runs = demo.run_study()
+    demo.index(runs[revision])[case]["scores"][score] = wrong
+    with pytest.raises(ValueError, match="reviewer"):
+        process.evaluation(runs["regular"], runs["guess"], runs["checked"])
 
 
 def test_paired_results_distinguish_equal_gains(report: str) -> None:
@@ -69,3 +97,32 @@ def test_missing_guard_leaves_an_otherwise_promising_change_open(report: str) ->
         "inconclusive | checked without a support score for disputed (simulated)"
         in report
     )
+
+
+def test_unknowns_suspend_classification_but_preserve_known_harm(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    runs = demo.run_study()
+    demo.index(runs["checked"])["disputed"]["scores"]["supported"] = None
+    demo.index(runs["guess"])["early"]["scores"]["supported"] = None
+    process.improvement(runs["regular"], runs["guess"], runs["checked"])
+    output = capsys.readouterr().out
+    assert "inconclusive | checked with missing scores for disputed" in output
+    assert all(
+        line.strip().startswith("inconclusive |")
+        for line in output.splitlines()
+        if "checked" in line
+    )
+    assert "pass guess on goals 1/3 -> 3/3 | reject, blocked by disputed" in output
+
+
+def test_reordering_variants_preserves_the_baseline_in_both_examples(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(demo, "VARIANTS", dict(reversed(demo.VARIANTS.items())))
+    monkeypatch.setattr(sys, "argv", ["example"])
+    demo.main()
+    process.main()
+    output = capsys.readouterr().out
+    assert "checked: 1/3 -> 3/3 | blocked: none | promising" in output
+    assert "flag checked for any change | promising, gains on early, late" in output

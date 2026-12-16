@@ -133,6 +133,15 @@ def fixture_run(revision: str, task: Task) -> Record:
     return saved
 
 
+def run_study(*, langfuse: bool = False) -> dict[str, Record]:
+    """Keep roles tied to revision names regardless of execution order."""
+    if langfuse:
+        runs = run_local(STUDY, VARIANTS)
+    else:
+        runs = [fixture_run(name, fn) for name, fn in VARIANTS.items()]
+    return {run["revision"]: run for run in runs}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="Write receipts in a new directory")
@@ -140,12 +149,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.out and (args.out.exists() or args.out.is_symlink()):
         parser.error("Choose a new output directory to preserve prior runs.")
-    if args.langfuse:
-        runs = run_local(STUDY, VARIANTS)
-    else:
-        runs = [fixture_run(name, fn) for name, fn in VARIANTS.items()]
-    baseline, *candidates = runs
-    decisions = [compare(baseline, candidate) for candidate in candidates]
+    runs = run_study(langfuse=args.langfuse)
+    baseline = runs["regular"]
+    decisions = [compare(baseline, runs[name]) for name in ("guess", "checked")]
     print(f"Library hours / {baseline['environment']}")
     for result in decisions:
         goal = result["goal"]
@@ -157,8 +163,7 @@ def main() -> None:
         )
     if args.out:
         args.out.mkdir(parents=True, exist_ok=False)
-        files: dict[str, object] = {r["revision"]: r for r in runs}
-        files["decisions"] = decisions
+        files: dict[str, object] = {**runs, "decisions": decisions}
         for name, data in files.items():
             (args.out / f"{name}.json").write_text(
                 json.dumps(data, indent=2) + "\n", encoding="utf-8"
