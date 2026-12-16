@@ -22,6 +22,8 @@ python3 -I -B .claude/skills/improve-with-evals/scripts/compare_runs.py receipts
 
 Replace `checked.json` with `guess.json` to reproduce the rejection. The comparison exits 0 for promising, 1 for a valid comparison that falls short and 2 for invalid inputs. Look for `disputed` in the blocked list.
 
+Read `by_guard.supported.introduced` to find replies that newly violate the rule. In `disputed`, the guessing rule gives a visitor an unconfirmed opening time. Compare the same case ID in `regular.json` and `guess.json` to see both replies and their score IDs. If either score is unknown, the report keeps any known failure visible and leaves the change unclassified.
+
 The default run creates synthetic trace and score IDs and checks a copy of its in-memory records. For evidence of delivery to a local provider, install the [test dependencies](../../CONTRIBUTING.md) in a virtual environment and run the same study through Langfuse Lite.
 
 ```sh

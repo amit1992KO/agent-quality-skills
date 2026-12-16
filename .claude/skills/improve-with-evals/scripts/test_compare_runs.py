@@ -60,6 +60,49 @@ def test_a_better_average_cannot_hide_a_harm_or_prior_loss() -> None:
     assert compare(base, trial("third", [1, 1, 1, 0]))["decision"] == "reject"
 
 
+def test_paired_guards_explain_why_a_gain_is_blocked() -> None:
+    baseline = trial("base", [1, 0, 0, 1])
+    candidate = trial("new", [1, 1, 1, 1])
+    for run, allowed, current in (
+        (baseline, [1, 0, 0, 1], [None, 0, None, 1]),
+        (candidate, [0, 0, 1, 1], [0, None, None, 0]),
+    ):
+        run["guards"].append("current")
+        for row, permission, freshness in zip(
+            run["rows"], allowed, current, strict=True
+        ):
+            row["scores"].update(allowed=permission, current=freshness)
+            row["score_ids"]["current"] = row["trace"] + "-current"
+    candidate["rows"].reverse()
+    result = compare(baseline, candidate)
+    assert result["gains"] == ["b", "c"]
+    assert result["decision"] == "reject"
+    assert result["blocked"] == ["a", "b", "d"]
+    assert result["unknown"] == ["a", "b", "c"]
+    assert result["by_guard"] == {
+        "allowed": {
+            "total": 4,
+            "baseline_failures": ["b", "c"],
+            "candidate_failures": ["a", "b"],
+            "introduced": ["a"],
+            "persistent": ["b"],
+            "resolved": ["c"],
+            "baseline_unknown": [],
+            "candidate_unknown": [],
+        },
+        "current": {
+            "total": 4,
+            "baseline_failures": ["b"],
+            "candidate_failures": ["a", "d"],
+            "introduced": ["d"],
+            "persistent": [],
+            "resolved": [],
+            "baseline_unknown": ["a", "c"],
+            "candidate_unknown": ["b", "c"],
+        },
+    }
+
+
 @pytest.mark.parametrize(
     "change",
     [

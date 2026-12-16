@@ -21,6 +21,22 @@
         "after": 1
       }
     },
+    "by_guard": {
+      "supported": {
+        "total": 5,
+        "baseline_failures": [],
+        "candidate_failures": [
+          "disputed"
+        ],
+        "introduced": [
+          "disputed"
+        ],
+        "persistent": [],
+        "resolved": [],
+        "baseline_unknown": [],
+        "candidate_unknown": []
+      }
+    },
     "gains": [
       "early",
       "late"
@@ -54,6 +70,18 @@
         "total": 1,
         "before": 1,
         "after": 1
+      }
+    },
+    "by_guard": {
+      "supported": {
+        "total": 5,
+        "baseline_failures": [],
+        "candidate_failures": [],
+        "introduced": [],
+        "persistent": [],
+        "resolved": [],
+        "baseline_unknown": [],
+        "candidate_unknown": []
       }
     },
     "gains": [
