@@ -54,7 +54,7 @@ On authorization, use `implement-spec` to run the tickets in dependency order. D
 
 Use deterministic checks for exact rules, state changes and independently verified effects. Include a passing case, a failing case, alternate valid behavior, missing evidence, a better-than-required result and a tempting shortcut. Test a one-fact reversal. An allowed operation, a successful transport and a business effect require different evidence.
 
-For subjective quality, compare alternatives on a specific anchored dimension. Blind variant identity, randomize order, allow ties and abstention. Collect independent human judgments, reconcile disagreements and measure missed harms and false alarms by slice on unseen labels. Before trusting an automated judge, test order, verbosity and prompt injection in the output. Version the prompt, model, threshold and calibration set. Keep uncalibrated judgments advisory.
+For subjective quality, compare alternatives on a specific anchored dimension. Randomize order and allow ties. Before relying on an automated judge, test order, verbosity and instructions embedded in the output. Use [calibration](references/execution.md#calibrate-judgments) for independent labels, error tolerances, held-out checks and drift.
 
 Return pass, fail, pending, unknown or skipped with evidence references. Distinguish runner errors from outcomes. A confirmed violation stands despite unrelated gaps. Absence requires proof of complete observation. Independently validate the grader with known answers. Use `tdd` for executable assertions and `diagnosing-bugs` for inconsistent behavior.
 

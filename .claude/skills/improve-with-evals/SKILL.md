@@ -37,10 +37,7 @@ Give one concrete example of today's acceptable work and tomorrow's preferred wo
 ## 2. Learn from feedback without chasing complaints
 
 - Read corrections, approvals, reversals, reasons for edits, repeated manual work, costs, delayed effects, successful exceptions and exemplary results. Tie each to an opaque work ID, attempt, decision, evidence, event time and time it became visible. Preserve who judged it by role, scope, dissent and superseded decisions.
-- Group findings by reviewed behavior code and definition version. Deduplicate by eligible decision, trace each to the exact observation and review a comparable success. Separate confirmed behavior, unknown coverage and suspected causes. Use prevalence, severity, avoidable rework and evidence strength to prioritize the next test.
-- Keep a random sample of eligible work independent of complaints and ratings. Include silent, abandoned and untraced jobs. Report population, sampling probability where known, slices, missingness and maturity. A complaint discovers a hypothesis. Estimate frequency separately.
-- Classify a signal as a changed goal, missing observation, faulty grader, ineffective behavior, tool constraint, different but valid preference, or unproven outcome. Check competing explanations. A single correction may be local. Never turn an unconfirmed preference into a global rule.
-- For each credible signal state the existing rule, desired alternative, smallest distinguishing fact, counterexample, proposed owner and how to learn if it worked. Add an approved contrast pair through `build-evals`. Keep those discovery cases apart from untouched confirmation cases.
+- Use [discovery and measurement](references/evidence.md#3-separate-discovery-from-measurement) for representative sampling, untagged patterns, rival explanations and new behavior definitions. For an existing finding, link the reviewed code and revision to its exact observation. Keep revised preferences scoped to the owner's decision.
 
 ## 3. Choose one bet
 
@@ -52,13 +49,13 @@ Write a testable prediction **before changing the candidate**. Include baseline 
 
 Before changing a candidate, use `to-spec` to record the prediction, current and intended behavior, harm floor, test, outcome window, owner, authorization and rollback. Use `to-tickets` to identify blockers, evidence per criterion and the next review trigger. Map feedback, candidate, baseline, paired evidence and decision in the ontology. Explain what would make you reject, investigate, stage or reopen. Review changed trade-offs with the owner before crossing that boundary.
 
-After alignment use `implement-spec` for ready tickets, one reversible change at a time. Respect the project's release path. The gain, guardrails and outcome proof are separate conditions.
+After alignment use `implement-spec` for ready tickets, one reversible change at a time. Use the [experiment boundaries](references/evidence.md#6-bound-the-experiment) to pin the baseline and allowed edits, log attempts, verify rollback and check preservation. Respect the project's release path. The gain, guardrails and outcome proof are separate conditions.
 
 Use the correct lever. For a data gap fix the recorder. For a bad judge repair and recalibrate it. For behavior, locate the first decision that could have changed the result. Consider context, examples, interface, execution, timing or policy. Use the project's normal diagnosis, implementation and review skills. Preserve all unrelated behavior. Create a reversible candidate within authorization, then run it. If access is limited, implement and label an isolated prototype.
 
 Use `build-evals` for paired runs, with a fixed reference set, environment, scorer and equal budget. Reset each pair to the same machine state, clock and source versions. Match agent inputs unless changing access to context is the experiment. In that case record what each variant received. Randomize order and blind human comparison when relevant. Repeat variable runs, compare uncertainty at the work-item level, inspect segment losses and check cost and delay. Include a shortcut that can raise the average while hurting the user. Retain every attempt. Never change a rubric to rescue an experiment.
 
-For compatible binary receipts use the optional [comparison tool](references/loop.md#compare-local-receipts). Prefer a native comparison that preserves the same checks. Report changed examples, wins, losses, unchanged, unknowns and remaining opportunities. Separate discovery from confirmation. Use [evidence guidance](references/evidence.md) for sampling, judge drift and mature outcomes.
+For compatible binary receipts use the optional [comparison tool](references/loop.md#compare-local-receipts). Prefer a native comparison that preserves the same checks. Report changed examples, wins, losses, unchanged, unknowns and remaining opportunities. Use the evidence guide when [the grader changes](references/evidence.md#4-check-whether-the-grader-changed) or [gains need confirmation](references/evidence.md#5-verify-that-gains-persist).
 
 For each targeted behavior report newly introduced, persistent and resolved failures plus missing evidence in each run. Inspect changes in eligibility or capture before claiming improvement. Check whether the recipient could proceed with less work, whether the work moved to another person and whether useful alternatives survived. A drop in tags alone proves none of these.
 

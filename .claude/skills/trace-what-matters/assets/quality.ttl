@@ -166,3 +166,24 @@ aq:alignment a owl:DatatypeProperty ;
 aq:awaits a owl:ObjectProperty ;
     rdfs:label "awaits" ; rdfs:comment "The work that would establish the outcome when it becomes observable." ;
     rdfs:domain aq:Outcome ; rdfs:range aq:Ticket .
+
+# Operational identity is independent of evaluation case and retry identity.
+aq:Goal a owl:Class .
+aq:Capability a owl:Class .
+aq:Workflow a owl:Class .
+aq:WorkItem a owl:Class .
+aq:Decision a owl:Class .
+aq:Run a owl:Class .
+aq:Finding a owl:Class .
+aq:Feedback a owl:Class .
+aq:capability a owl:ObjectProperty .
+aq:workflow a owl:ObjectProperty .
+aq:item a owl:ObjectProperty .
+aq:decision a owl:ObjectProperty .
+aq:run a owl:ObjectProperty .
+aq:observed a owl:ObjectProperty .
+aq:basedOn a owl:ObjectProperty .
+aq:addresses a owl:ObjectProperty .
+aq:outcome a owl:ObjectProperty .
+aq:snapshotOf a owl:ObjectProperty .
+aq:criterion a owl:ObjectProperty .

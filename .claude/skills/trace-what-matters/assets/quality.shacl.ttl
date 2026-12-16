@@ -92,3 +92,20 @@ aq:OutcomeShape a sh:NodeShape ;
     sh:property [ sh:path aq:awaits ; sh:class aq:Ticket ] ;
     sh:property [ sh:path aq:outcomeState ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path aq:reopens ; sh:class aq:StageSpec ] .
+
+aq:ItemShape a sh:NodeShape ;
+    sh:targetClass aq:WorkItem ;
+    sh:property [ sh:path aq:decision ; sh:class aq:Decision ; sh:minCount 1 ] ;
+    sh:property [ sh:path aq:outcome ; sh:class aq:Outcome ] .
+
+aq:DecisionShape a sh:NodeShape ;
+    sh:targetClass aq:Decision ;
+    sh:property [ sh:path aq:run ; sh:class aq:Run ; sh:minCount 1 ] .
+
+aq:FindingShape a sh:NodeShape ;
+    sh:targetClass aq:Finding ;
+    sh:property [ sh:path aq:basedOn ; sh:class aq:Observation ; sh:minCount 1 ] ;
+    sh:property [ sh:path aq:criterion ; sh:class aq:Criterion ; sh:minCount 1 ] .
+
+aq:TicketShape sh:property [ sh:path aq:state ;
+    sh:not [ sh:in ("ready-for-agent" "ready-for-human" "needs-triage" "needs-info" "wontfix") ] ] .

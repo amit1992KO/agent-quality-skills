@@ -12,7 +12,12 @@ pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / ".claude/skills"
-SKILLS = {"trace-what-matters", "build-evals", "improve-with-evals"}
+SKILLS = {
+    "continuous-improvement",
+    "trace-what-matters",
+    "build-evals",
+    "improve-with-evals",
+}
 
 
 def install(project: Path, agent: str) -> subprocess.CompletedProcess[str]:
@@ -118,3 +123,31 @@ def test_copy_only_skill_assets(tmp_path: Path) -> None:
     target = tmp_path / ".agents/skills/build-evals"
     assert not (target / "private.json").exists()
     assert not (target / "cache.md").exists()
+
+
+@pytest.mark.parametrize("agent", ["codex", "claude"])
+def test_installed_review(tmp_path: Path, agent: str) -> None:
+    assert install(tmp_path, agent).returncode == 0
+    folder = ".agents" if agent == "codex" else ".claude"
+    router = tmp_path / folder / "skills/continuous-improvement/scripts/route.py"
+    for flags, expected in [
+        (["pending"], "wait"),
+        (["coverage", "experiment"], "trace-what-matters"),
+        (["judge"], "build-evals"),
+        (["intent"], "discovery"),
+        (["lesson"], "memory"),
+        (["experiment"], "improve-with-evals"),
+        (["harm", "unknown"], "reject"),
+        (["unknown", "experiment"], "investigate"),
+        (["blocked", "experiment"], "stop"),
+        (["unchanged"], "quiet"),
+    ]:
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", str(router), *flags],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        assert result.stdout.strip() == expected

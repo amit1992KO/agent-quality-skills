@@ -1,12 +1,12 @@
 # Discover what the next person needs
 
-Use this guide when starting or resuming any of the three skills. Add the answers to the existing quality record. Reuse what is known. Ask only where a different answer would change the work.
+Use this guide when starting or resuming tracing, evaluation, improvement or a continuous review. Add the answers to the existing quality record. Reuse what is known. Ask only where a different answer would change the work.
 
 ## Speak at the right level
 
 Before the first question, note how to explain the decision to this audience. Start with their own words and the task in front of them. If unsure, describe the consequence in ordinary language. Someone may know an industry well and still want no implementation detail.
 
-Keep a short **communication note** alongside the decision. Record the audience by role, preferred language, level of explanation, familiar terms and units, style, an example that worked and whether these preferences were stated or inferred. Choose the useful level for this decision, from the everyday action, through the business rule, to implementation details. Update it when corrected. For example, “Campaign owner · English · actions and trade-offs · cost per qualified lead and weekly spend · one short question · inferred.” Use the note for questions, choices, plans, reports and later reviews. Keep distinct notes for different audiences. Let someone ask for more detail at any time.
+Keep a short **communication note** alongside the decision. Record the role, language, terminology, units, explanation depth, style and useful example in distinct fields. Record confirmation separately for each preference as stated, inferred or open. Choose the useful level for this decision, from the everyday action, through the business rule, to implementation details. Update it when corrected. For example, “Campaign owner · English · actions and trade-offs · cost per qualified lead and weekly spend · one short question · inferred.” Use the note for questions, choices, plans, reports and later reviews. Start a fresh note when the person, role or authority changes. Reuse the interview method and authorized shared definitions. Keep private corrections, preferences and case links scoped to their original context. Let someone ask for more detail at any time.
 
 Keep this note separate from the unit of work, scoring rules and behavior tags. Store only the useful communication preference within the authorized project. Leave it in the conversation for read-only work. Avoid personal profiles, labels about ability and raw transcripts. When handing off, pass only the relevant wording and open decision to an authorized recipient.
 
@@ -15,6 +15,16 @@ Keep this note separate from the unit of work, scoring rules and behavior tags. 
 **Change the level of abstraction.** When someone asks for another explanation, keep the decision open. If a technical field is confusing, explain what it allows the person to do. If the rule feels too broad, put them in one concrete case from their work. Preserve the options and their consequences, ask the same choice again and keep the explanation option. Once they choose, translate their answer back into a rule and an observable check.
 
 The clarification itself supplies no label, vote, consent or approval. If the choice is still unclear, ask for a recent example or leave it open. Never treat a request for clarity as a failure by the agent being evaluated.
+
+## Define the goal from one case
+
+Start from a correction or a success. Without traces, inspect the smallest available source record and replay one case with the owner. Mark reported facts, inferred rules and missing proof separately. Use [forward and backward discovery](#work-forward-and-backward) and add to one versioned quality record:
+
+- Beneficiary, next action, rework to avoid, a useful alternative, excellent work, harm and the result or approved detail to preserve. Record how to test for lost value even when the headline measure improves.
+- Unit of execution (one attempt), unit of judgment (the eligible decision under a fixed rule), unit of transfer (one handoff to a recipient) and unit of outcome (the beneficiary's result in a defined window). Name the actual unit for each and link its records. Check that a retry leaves the eligible decision count intact and that a receipt leaves the outcome open.
+- Two plausible groupings on the same cases, such as item history and recurring task. Compare which makes rework or repeated judgments easier to review. Retain item, owner and rule references so regrouping preserves context and eligibility.
+
+Read back the record to the workflow owner and record which decisions they confirmed and what is still open. Keep the example provisional without that review. When the goal repeats or review demand grows, prepare a [trigger brief](stage-work.md#prepare-a-trigger-brief) for the next authorized step.
 
 ## Compare machine state with the human mental model
 

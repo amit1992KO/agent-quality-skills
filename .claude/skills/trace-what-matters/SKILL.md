@@ -11,7 +11,7 @@ Cover the entire requested workflow in one engagement, including people, other a
 
 ## On activation
 
-Use the three sibling skills together or start at the requested stage. Tools named here are optional. Without a matching engineering or provider skill, follow the steps in [the stage workflow](references/stage-work.md) and the provider's first-party documentation. A missing integration is a gap to document. It never grants permission to install a dependency.
+Start at the requested stage. For a recurring review, use [continuous-improvement](../continuous-improvement/SKILL.md). Tools named here are optional. Without a matching engineering or provider skill, follow the steps in [the stage workflow](references/stage-work.md) and the provider's first-party documentation. A missing integration is a gap to document. It never grants permission to install a dependency.
 
 **Identify the target and existing tracing first.** Resolve the owning project, runtime, environment and revision. Inspect code, launch configuration, collector routes, audit records and available destination evidence read-only. Report provider, project, evidence, confidence and gaps. Separate framework, exporter, backend and eval runner. A dependency or secret name alone proves no delivery. Use [platform discovery and verification](references/activation.md) for detection, setup and repairs.
 

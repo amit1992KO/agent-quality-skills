@@ -19,11 +19,11 @@ ex:H1 a aq:Criterion ;
     aq:proof ex:result .
 
 ex:plan a aq:Evidence ;
-    aq:source ".scratch/hours/spec.md" ;
+    aq:source "fixtures/hours/spec.md" ;
     aq:digest "7d2af774ec6d43a6ee1652f5e0ca0d0eccfe43ff22b5e5fde1cc7d7dc1df8f57" .
 
 ex:ticketFile a aq:Evidence ;
-    aq:source ".scratch/hours/issues/01-replies.md" ;
+    aq:source "fixtures/hours/issues/01-replies.md" ;
     aq:digest "01a0766d0ab5c53c888287ae4dba3e19eca021c1d8b26fd006af1e387fc18733" .
 
 ex:result a aq:Evidence ;
