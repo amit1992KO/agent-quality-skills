@@ -21,7 +21,7 @@ Use the project runner for execution and its existing release checks. Open the i
 
 ## 1. Decide what deserves a score
 
-**Check the state before choosing labels.** [Compare machine state, agent-visible context and the human mental model](../trace-what-matters/references/discovery.md#compare-machine-state-with-the-human-mental-model) even without a tracing handoff. Repeat the case with one fact changed. Replay only the inputs available then. Judge against the approved rule and independent evidence.
+**Check the state before choosing labels.** [Compare machine state, agent-visible context and the human mental model](../trace-what-matters/references/discovery.md#compare-machine-state-with-the-human-mental-model) even without a tracing handoff. Repeat the case with one fact changed. Replay only the inputs available then. Judge against the approved rule and independent evidence. When designing a scorer, use the [worked calibration example](../trace-what-matters/references/process.md#3-build-an-evaluation-that-can-catch-its-own-mistakes) to challenge both false alarms and missed defects.
 
 Start with one complete obligation. Name its beneficiary, decision, available evidence, acceptable actions, final proof and maturity window. Compare alternative units against one counterexample. A single conversation can contain several promises. Several model calls can satisfy one promise. A convenient span is rarely a denominator.
 

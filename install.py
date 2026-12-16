@@ -34,6 +34,7 @@ FILES = {
         "references/discovery.md",
         "references/evals-handoff.md",
         "references/ontology.md",
+        "references/process.md",
         "references/stage-work.md",
         "scripts/test_tracker_check.py",
         "scripts/tracker_check.py",

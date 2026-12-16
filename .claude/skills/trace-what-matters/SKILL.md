@@ -52,7 +52,7 @@ Two ads show one purchase per 100 recorded visits. One needed twice as many clic
 
 ## 3. Interview where judgment changes the design
 
-**Check the state before choosing events.** [Compare machine state, agent-visible context and the human mental model](references/discovery.md#compare-machine-state-with-the-human-mental-model) even without traces. Use a mismatch to choose what to capture before the decision and which effect to confirm afterward.
+**Check the state before choosing events.** [Compare machine state, agent-visible context and the human mental model](references/discovery.md#compare-machine-state-with-the-human-mental-model) even without traces. Use a mismatch to choose what to capture before the decision and which effect to confirm afterward. For setup without traces or a suspect readback, use the [interview and tracing example](references/process.md).
 
 Start with the most consequential recheck, correction or intervention. Translate it into a choice in the user's language. Show why it matters now. Ask one question at a time and adapt the communication note if the person struggles or asks for more detail. Find technical facts yourself. Reuse confirmed answers.
 

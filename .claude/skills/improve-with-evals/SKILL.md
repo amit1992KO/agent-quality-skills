@@ -15,7 +15,7 @@ Read the shared [stage workflow](../trace-what-matters/references/stage-work.md)
 
 ## 1. Define the direction before optimizing
 
-**Check the state before choosing a change.** [Compare machine state, agent-visible context and the human mental model](../trace-what-matters/references/discovery.md#compare-machine-state-with-the-human-mental-model) even without a prior evaluation. Identify which mismatch the change should resolve and where it should leave behavior alone.
+**Check the state before choosing a change.** [Compare machine state, agent-visible context and the human mental model](../trace-what-matters/references/discovery.md#compare-machine-state-with-the-human-mental-model) even without a prior evaluation. Identify which mismatch the change should resolve and where it should leave behavior alone. Before trusting a gain or rejecting a change, try the [paired comparison edge cases](../trace-what-matters/references/process.md#4-improve-with-evaluations).
 
 Recover the beneficiary, unit of work, constraints, acceptable alternatives, excellent example, proof and window from `trace-what-matters`. Find the measured baseline from `build-evals`. Reuse confirmed answers. If either is missing, fill the relevant gap and continue.
 

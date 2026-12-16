@@ -20,6 +20,8 @@ On direct entry or handoff, [compare machine state, agent-visible context and th
 
 Reuse this comparison by revision. With no traces, start provisionally. Check it against the first traces and independent records, including a case that challenges the prediction. Preserve corrections, revise affected checks and return changed judgments to the owner.
 
+**Challenge the check itself.** At each stage, name the defect you want to catch and the independent evidence that would settle it. Try a real failure, an acceptable alternative, a plausible false alarm and a miss. Remove the decisive evidence and show what becomes unknown. With no reference yet, label possible errors as hypotheses. Use the [worked edge cases](process.md) when building the first pair or investigating a disagreement.
+
 ## 3. Write the stage spec before implementation
 
 Use the project's existing process, including `to-spec` where installed. For each stage make the following information visible **before changing its target**. Use [the stage template](../assets/stage.md) if no equivalent exists.

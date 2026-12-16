@@ -4,34 +4,34 @@
 
 Three skills for Codex and Claude Code that help you decide whether a change to an agent is worth keeping. Start with a decision a person cares about. Trace the evidence behind it, turn that evidence into repeatable tests, then compare the change against what already works.
 
-## Try a five-case example
+## How to build a check you can trust
 
-A library assistant sends every schedule change to a librarian. You want it to answer more questions directly. Two proposed rules both raise the score from **1/3 to 3/3** on ordinary questions. Would you ship either?
+A librarian keeps answering questions the assistant could handle. There are no traces yet. **Which two replies should we look at first?** Find a referral the librarian had to correct and one they would keep. A public 08:00 notice and a disputed 08:00 notice make a useful pair.
 
-Run this with Python 3.12. The default example works offline with the standard library.
+[Follow the worked example from the first question to the next experiment](.claude/skills/trace-what-matters/references/process.md). At each step, try a weak check, see what it gets wrong and repair it.
+
+| Step | What the skill does | A trap the example tests |
+| --- | --- | --- |
+| [Discovery](.claude/skills/trace-what-matters/references/process.md#1-change-the-explanation-and-check-the-decision) | Rephrase the same choice in a visitor’s terms. Compare the schedule, what the assistant saw and what people think the reply promises. | Saying “official” can hide disagreement about whether a draft counts. |
+| [Tracing](.claude/skills/trace-what-matters/references/process.md#2-trace-what-matters) | List expected decisions, fetch the records and break a copy to test the reader. | Five rows can hide a missing decision. |
+| [Evaluation](.claude/skills/trace-what-matters/references/process.md#3-build-an-evaluation-that-can-catch-its-own-mistakes) | Check the grader against independent labels. Flip just the notice status. | A time cutoff rejects a valid 08:00 and lets a disputed 10:00 through. |
+| [Improvement](.claude/skills/trace-what-matters/references/process.md#4-improve-with-evaluations) | Set the acceptance rule, then inspect the same questions before and after. | Two changes both reach 3/3. Only one keeps the required referral. |
+
+**Try the checks offline** with Python 3.12 and the standard library.
 
 ```sh
 git clone https://github.com/amit1992KO/agent-quality-skills.git
 cd agent-quality-skills
-python3 -I -B examples/library/demo.py
+python3 -I -B examples/library/process.py
 ```
 
-| Candidate | Correct answers | Disputed opening time | Closed day | Decision |
-| --- | --- | --- | --- | --- |
-| Trust every notice | 3/3 | Gives visitors an unconfirmed time | Correct | **Reject** |
-| Require a published notice | 3/3 | Asks for review | Correct | **Promising** |
-
-The two protected cases decide which rule deserves more testing. [Walk through the example](examples/library/README.md) to see the spec, the ticket, the saved comparison and the check that catches missing evidence. You can also run it against a disposable Langfuse Lite server.
+The interview is a worked example. The command exercises the next three steps. It shows a **false positive** (a false alarm) and a **false negative** (a missed problem) for each. Without independent evidence the verdict stays unknown. [Run the local provider check or inspect the receipts](examples/library/README.md) to see exactly what reached a disposable Langfuse Lite server.
 
 ## Start with the next decision
 
-Ask **“If this worked well, what could you do next without repeating the work?”**
+Ask **“If this worked well, what could you do next without repeating the work?”** Record what the system did, what the agent could see and what the person believed would happen. Test the difference with one changed fact.
 
-A traveler might want two flights to compare or one option ready to review for purchase. A media buyer might want a campaign on a watchlist while sales checks lead quality. Suggesting a budget increase at that point could be a costly mistake.
-
-The skills start with a recent correction, work backward to the evidence needed and give a recurring mistake a name. That lets you find it in a trace, test it alongside a valid alternative and see when it comes back. The comparison tool reports new, persistent and resolved safeguard failures by case in `by_guard`. Missing evidence stays visible.
-
-[See the discovery questions and worked examples](.claude/skills/trace-what-matters/references/discovery.md). Questions use the recipient’s terms and include **“I don’t understand. Explain it another way.”** Asking for clarification leaves the choice open. A short written plan is the default. Diagrams are optional.
+[Discovery](.claude/skills/trace-what-matters/references/discovery.md) shows how to do this for travel and media buying. Each question uses the recipient’s terms and includes **“I don’t understand. Explain it another way.”** Asking for clarification leaves the choice open. A short written plan is the default. Diagrams are optional.
 
 ## Install in your project
 

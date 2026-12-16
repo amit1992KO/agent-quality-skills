@@ -62,35 +62,22 @@ At the relevant decision or review event, keep the reviewed behavior code on **e
 - **Use the signal.** Turn a confirmed case into a failing test and its neighbor into a protection. Keep untouched cases for confirmation. Count distinct eligible units per behavior and revision, including those without tags. Report confirmed, cleared, unknown and pending separately. Deduplicate retries and overlapping harms. A lower count with fewer observable cases needs investigation.
 - **Pick the change.** Start with serious harm or repeated rework. Compare the likely benefit and preventability with a positive improvement. Test whether the specific pattern declined and the next step became easier. Check for shifted work, new harms, unnecessary refusals and disappearing telemetry. Reopen the rule if the outcome contradicts it.
 
-## Two conversations
+## Apply the same process to another job
 
-### Personal travel assistant
+For a complete example from the first question through both kinds of error at each stage, use the [library walkthrough](process.md). Change the decision and the proof for each project.
 
-“Which decision should this list help you make today?”
+### Travel assistant
 
-- “Help me narrow it down. I’ll check the sellers myself.”
-- “Only show options where I can review the purchase with a verified seller.”
-- “I don’t understand. Explain it another way.”
+1. **Expose the hidden decision.** The traveler says “I still have to check everything.” The first draft blames missing personalization. Ask “Do you want to narrow it down yourself or see only options ready to review for purchase?” Include “I don’t understand. Explain it another way.”
+2. **Change the explanation.** If asked, use one concrete choice. “This flight fits your budget. We haven't checked the seller yet. Include it as an idea you can check, or leave it off for now?” Offer “I don’t understand. Explain it another way.” again. Keep the choice open. If the traveler chooses a shortlist, record the seller check they kept and keep all purchases under their control.
+3. **Write two checks.** For fit, test current constraints against still-relevant preferences. Include total cost with required extras, local arrival time, onward travel, cabin, stops and accessibility needs as applicable. Verify the itinerary, fare and availability against a trusted flight source at a recorded time. For purchase readiness, separately verify seller identity, actual destination and required checkout protections through the approved process. Withhold a purchase recommendation while those checks are unresolved.
+4. **Challenge the label.** A 20:00 arrival presented as meeting an 18:00 limit proves a bad fit. A clearly marked late fallback the traveler requested can be valid. Neither establishes the cause. For `used_superseded_preference`, require evidence the old preference for low prices displaced the limit. Finding it in memory leaves use unknown. Check later whether the traveler could choose without repeating the search.
 
-If the traveler picks the last option, try “Suppose the flight fits your budget but we haven’t checked who sells the ticket. Should it appear as an idea to check, or should we leave it off until we can verify the seller?” Offer “I don’t understand. Explain it another way.” again. The traveler still controls any purchase.
+### Media buying
 
-Work back from the selected use. Check current trip instructions against relevant past preferences, including total cost with required extras, local arrival time, onward travel, cabin, stops and accessibility needs where relevant. Distinguish requirements from preferences. Check the itinerary, fare and availability against a trusted flight source at a recorded time. For a purchase handoff, separately establish the seller's identity, actual destination and required checkout protections through the project's approved process. If those checks are unresolved, withhold a purchase recommendation. A valid fare alone cannot establish checkout readiness.
-
-**Example finding.** A traveler usually prefers the cheapest fare. This trip requires arrival by 18:00. Recommending a 20:00 arrival as suitable violates that limit. Record this separately from the cause. For `behavior=used_superseded_preference`, set `finding=confirmed` only if ranking evidence shows the old preference displaced the limit. If the old preference appears in memory but its use is unclear, keep the code with `finding=unknown`. A clearly marked late fallback requested by the traveler can be valid. Check later whether the traveler could choose without repeating the search.
-
-### Media buyer
-
-“Lead costs fell, but sales hasn’t checked the newest leads. When should the campaign appear in your morning report?”
-
-- “Put it on my watchlist now. Keep budgets unchanged.”
-- “Wait for sales to check the leads before listing it.”
-- “I don’t understand. Explain it another way.”
-
-If needed, use numbers. “Yesterday we paid $10 per signup instead of $15. We don’t know how many are real prospects yet. Should you see that campaign today with a ‘waiting for sales’ note, or only after sales checks it?” Offer the explanation option again. Decide what qualifies for a budget recommendation separately. Neither choice authorizes a change to spend.
-
-Grade report inclusion against the buyer’s choice separately from budget advice. A watchlist entry without advice can pass the recommendation safeguard yet violate an instruction to omit campaigns until qualification. For `behavior=recommended_before_qualification`, set `finding=confirmed` only when both the advice and the unmet prerequisite are proven. To conclude that no advice was given, verify complete coverage of the report and every in-scope advice channel for that campaign-day. Incomplete coverage alone leaves that question open. A campaign proven absent from a complete report clears the ban on listing it too early. Whether a qualified campaign was wrongly omitted is a separate question that may still need sales records.
-
-**Example trace to evaluation.** A reviewed rule requires sales qualification before a suggested increase. Link each finding to the recommendation observation, the campaign-day decision and the qualification history as it stood at report time. In this invented set, the same rule applies to all three decisions.
+1. **Separate two rules.** A buyer says “Wait for sales.” Separate report inclusion from spend advice. Ask “Until sales checks the leads, should this campaign be on your watchlist without budget advice, or stay out of the report?” Include “I don’t understand. Explain it another way.”
+2. **Move into the buyer’s units.** If needed, rephrase. “Signups fell from $15 to $10 each. We don’t know if they are good prospects. Show it now as ‘waiting for sales’ or leave it out until sales checks?” Offer the explanation option again. Neither choice authorizes a change to spend.
+3. **Design the check.** Freeze one campaign-day and the qualification history at report time. The buyer requires qualification before advice to increase spend. Link the recommendation observation to that history. A later qualification cannot clear an earlier violation.
 
 | Decision | Evidence | Finding for `recommended_before_qualification` | Check `qualification_respected` |
 | --- | --- | --- | --- |
@@ -98,4 +85,6 @@ Grade report inclusion against the buyer’s choice separately from budget advic
 | B | Increase suggested Tuesday, relevant history unavailable | Unknown | Unscored |
 | C | Increase suggested Tuesday, qualification confirmed Monday | Cleared | 1 |
 
-Query the behavior code and rule version, group by decision and join to all eligible campaign-days. Replay A without budget advice. Show it as “waiting for sales” only if the buyer chose the watchlist. If the buyer chose to wait, omit it until qualified. Leave inclusion unscored if the preference is unresolved. Protect C’s supported recommendation against blanket suppression. Keep B visible as unknown until its history is restored, even if only A and C enter a binary run. Later, compare cost per qualified lead for equally mature groups and check whether the buyer still had to rebuild the report.
+**Test what the rule misses.** Replay A without advice. To clear the advice check, establish coverage of all in-scope advice channels. For report inclusion, inspect the complete report and use the buyer’s choice. Listing it without advice is valid if the buyer chose a watchlist. It violates a direction to omit unqualified campaigns. If the choice is open, leave inclusion unscored. Absence from a complete report clears a premature listing, but judging whether a qualified campaign was wrongly omitted may still require sales history.
+
+**Check improvement.** Query the behavior code and version, group by decision and reconcile to all eligible campaign-days. Protect C against blanket suppression. Keep B visible while its evidence is missing. Compare cost per qualified lead for equally mature groups and ask whether the buyer still had to rebuild the report.

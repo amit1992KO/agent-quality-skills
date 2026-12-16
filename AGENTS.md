@@ -8,14 +8,14 @@ Read [README.md](README.md) for installation, prompts and the synthetic example.
 
 ## How it runs
 
-The CI workflow tests changes on pushes and pull requests. One integration test starts a disposable loopback server. The skills install no background tasks. There is no deployment step.
+The CI workflow tests changes on pushes and pull requests. Provider integration tests start a disposable loopback server. The skills install no background tasks. There is no deployment step.
 
 ## Where things are
 
 - `.claude/skills/` contains the three source directories. `.agents/skills` points to the same files. Keep their sibling references intact.
 - Each skill includes its instructions, optional metadata and supporting files. Test its Python utilities through their public interfaces.
 - [Discovery](.claude/skills/trace-what-matters/references/discovery.md) is shared across all three stages. Run the [interview rehearsals](docs/agents/discovery-checks.md) when changing how the skills ask questions or interpret behavior.
-- `examples/` contains the synthetic demonstration. `tests/` covers the distributed package.
+- The [worked example](.claude/skills/trace-what-matters/references/process.md) travels with the skills. Keep it usable without a checkout. [The exercise](examples/library/process.py) demonstrates the misleading checks using the same five cases as [the comparison](examples/library/demo.py). [Its tests](tests/test_process.py) run both offline and against a disposable local provider.
 - `install.py` copies the three skill directories into another project. Keep its list of allowed files in sync with the sources.
 - [Contributing](CONTRIBUTING.md) covers test setup and the public review process. [.github/workflows/ci.yml](.github/workflows/ci.yml) runs the checks.
 - [GLOSSARY.md](GLOSSARY.md) and [design decisions](docs/adr/) define the shared vocabulary and boundaries.

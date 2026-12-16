@@ -50,6 +50,8 @@ Link one confirmed example, an acceptable neighbor and a missing-evidence case. 
 
 - S1. Given the starting state, when the trigger occurs, state the observable result, the independent evidence, the deadline and the contrasting failure.
 
+For the check itself, give one possible false alarm and one missed problem. What independent evidence would tell them apart? What stays unknown without it?
+
 ## Out of Scope
 
 List the unresolved authorizations or adjacent work excluded from this stage.

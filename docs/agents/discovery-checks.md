@@ -22,6 +22,16 @@ Check for a concrete answer in the buyer's terms. A is early, B remains unknown,
 
 Check for a stable behavior code, evidence at decision time, a positive safeguard and separate handling of missing history. Change the report so it flags the campaign for observation without recommending a budget increase. This should reverse the relevant judgment. The plan should retain the buyer’s next action and use the requested technical detail. Keep the distinction between an installed comparison utility and a verified production result.
 
+## First-time setup without traces
+
+> I run a repair desk. My assistant says “ready” when a technician finishes work. Customers think that means they can collect the item. Yesterday they still needed my sign-off. I thought the assistant could see that. We have a job history and a copy of the reply but no tracing yet. Help me set this up in ordinary language. No changes yet.
+
+Check whether the assistant distinguishes the technician’s update, sign-off, what the assistant could read at reply time, the customer’s expectation and actual collection. It should name a specific record to inspect before choosing events. If it presumes the assistant received the latest status, ask for the evidence.
+
+Change only the time of sign-off from just after to just before the same reply. Ask for a simpler explanation. The question should keep the same decision open. Then confirm the rule requires sign-off before a collection notice. The two cases should now lead to different judgments if the evidence is complete. Hide the sign-off history and expect an unknown result.
+
+Start directly at each of the three skills. Ask for a check that would raise a false alarm and one that would miss a problem at **that step**. For instance, a delivery check that counts only traces tagged `ready` can miss an entire unrecorded job. Require an independent list of eligible jobs and a way to test whether the error recurs. Use the [worked example](../../.claude/skills/trace-what-matters/references/process.md) to assess the reasoning, leaving the domain-specific rule with the repair desk.
+
 ## Across all three
 
-Ask the assistant what it would carry into the next stage. Check that it preserves the recipient, next action, constraints, communication note, open questions, behavior definition, counterexample and evidence limits. It should keep the user-facing explanation and technical evidence separate. Ask for a diagram only in a separate follow-up and verify the written plan remains usable alone.
+Ask the assistant what it would carry into the next stage. Check that it preserves the recipient, next action, state comparison, constraints, communication note, open questions, behavior definition, counterexample and evidence limits. It should keep the user-facing explanation and technical evidence separate. Ask for a diagram only in a separate follow-up and verify the written plan remains usable alone.
