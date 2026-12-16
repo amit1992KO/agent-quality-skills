@@ -1,0 +1,32 @@
+# Agent Quality Skills
+
+This repository distributes three related skills for people building agents. Keep the tracing, evaluation and improvement steps connected through one reviewed definition of success. Use invented examples only. A change to the package grants no permission to run a user's agent, export data or send messages.
+
+## Run it
+
+Read [README.md](README.md) for installation, prompts and the synthetic example. From a checkout with Python 3.12, install the test dependencies with `python -m pip install -r requirements-dev.txt`, then run `python -m pytest -q`. Check formatting with `ruff format --check .` and lint with `ruff check .`. Run `pyright` for types. The tests need no model or provider credentials.
+
+## How it runs
+
+The CI workflow tests changes on pushes and pull requests. One integration test starts a disposable loopback server. The skills install no background tasks. There is no deployment step.
+
+## Where things are
+
+- `.claude/skills/` contains the three source directories. `.agents/skills` points to the same files. Keep their sibling references intact.
+- Each skill includes its instructions, optional metadata and supporting files. Test its Python utilities through their public interfaces.
+- `examples/` contains the synthetic demonstration. `tests/` covers the distributed package.
+- [GLOSSARY.md](GLOSSARY.md) and [design decisions](docs/adr/) define the shared vocabulary and boundaries.
+
+## Agent skills
+
+### Issue tracker
+
+Read [how work is tracked](docs/agents/issue-tracker.md) before planning or claiming a change.
+
+### Triage labels
+
+Use the [triage roles](docs/agents/triage-labels.md) when classifying work. Record evidence separately from the role.
+
+### Domain docs
+
+Read [the domain conventions](docs/agents/domain.md) before changing the meaning of a case, score, outcome or decision.
