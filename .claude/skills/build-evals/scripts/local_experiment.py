@@ -169,6 +169,24 @@ def read_row(
     }
 
 
+def verify_items(
+    items: list[Record], rows: list[Record], experiment: str, dataset: str
+) -> None:
+    """Every experiment item must reference the task that received the scores."""
+    wanted = {(r["trace"], r["dataset_item"], r["observation"]) for r in rows}
+    received = {(i["trace_id"], i["experiment_item_id"], i["id"]) for i in items}
+    require(
+        len({r["trace"] for r in rows}) == len(rows) == len(items)
+        and len({r["dataset_item"] for r in rows}) == len(rows)
+        and received == wanted
+        and all(
+            i["experiment_id"] == experiment and i["experiment_dataset_id"] == dataset
+            for i in items
+        ),
+        "case attached to wrong experiment, dataset or task",
+    )
+
+
 def one_run(
     client: Any, study: Study, data: Any, revision: str, fn: Task, population: str
 ) -> Record:
@@ -219,20 +237,11 @@ def one_run(
         len(by_id) == len(run.item_results) == len(result.data) == len(study.cases),
         "missing or repeated item",
     )
-    wanted = {(r.trace_id, r.item.id) for r in by_id.values()}
-    require(
-        len({trace for trace, _ in wanted}) == len(study.cases)
-        and {(i.trace_id, i.experiment_item_id) for i in result.data} == wanted
-        and all(
-            i.experiment_id == header.id and i.experiment_dataset_id == data.id
-            for i in result.data
-        ),
-        "case attached to wrong run",
-    )
     rows = [
         read_row(client, study, c, by_id[c["id"]], data.id, revision)
         for c in study.cases
     ]
+    verify_items([i.model_dump() for i in result.data], rows, header.id, data.id)
     return {
         "schema": 1,
         "suite": study.suite,
@@ -251,12 +260,23 @@ def one_run(
     }
 
 
-def run_local(study: Study, variants: Mapping[str, Task]) -> list[Record]:
-    """Use a fresh server. Retaining synthetic outputs requires explicit opt-in."""
-    require(bool(sys.flags.isolated and sys.dont_write_bytecode), "use python -I -B")
-    require("langfuse" not in sys.modules, "start in a clean child process")
+def validate_study(study: Study, variants: Mapping[str, Task]) -> str:
+    """Reject data the comparison cannot use before starting the server."""
     require(
         0 < len(study.cases) <= 50 and bool(variants), "use 1-50 cases and a variant"
+    )
+    identifiers = [
+        study.suite,
+        study.metric,
+        study.rubric,
+        *study.guards,
+        *variants,
+        *(c.get("id") for c in study.cases),
+        *(c.get("slice") for c in study.cases),
+    ]
+    require(
+        all(isinstance(key, str) and key.strip() for key in identifiers),
+        "expected nonempty text identifiers",
     )
     require(
         bool(study.guards)
@@ -268,14 +288,20 @@ def run_local(study: Study, variants: Mapping[str, Task]) -> list[Record]:
     require(len(manifest) == len(study.cases), "duplicate case")
     for c in study.cases:
         require(
-            c["group"] in ("goal", "protect")
-            and bool(c["slice"])
-            and bool(c["id"])
-            and isinstance(c["input"], dict)
-            and isinstance(c["target"], dict),
+            c.get("group") in ("goal", "protect")
+            and isinstance(c.get("input"), dict)
+            and isinstance(c.get("target"), dict),
             "invalid case",
         )
-    fingerprint = digest(manifest)
+    require(any(c["group"] == "goal" for c in study.cases), "no goal cases")
+    return digest(manifest)
+
+
+def run_local(study: Study, variants: Mapping[str, Task]) -> list[Record]:
+    """Use a fresh server. Retaining synthetic outputs requires explicit opt-in."""
+    require(bool(sys.flags.isolated and sys.dont_write_bytecode), "use python -I -B")
+    require("langfuse" not in sys.modules, "start in a clean child process")
+    fingerprint = validate_study(study, variants)
     for k in tuple(os.environ):
         if k.upper().startswith(
             ("LANGFUSE_", "LANGSMITH_", "LANGCHAIN_", "OTEL_")

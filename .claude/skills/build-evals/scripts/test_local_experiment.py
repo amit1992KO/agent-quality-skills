@@ -7,7 +7,45 @@ import sys
 from pathlib import Path
 
 import pytest
-from local_experiment import verify_scores
+from local_experiment import Study, validate_study, verify_items, verify_scores
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("field", "bad"),
+    [("id", 123), ("slice", 2), ("id", " "), ("slice", ""), ("group", "protect")],
+)
+def test_invalid_manifest_fails_before_a_run(field: str, bad: object) -> None:
+    case = dict(id="usual", group="goal", slice="regular", input={}, target={})
+    study = Study(
+        "toy",
+        "correct",
+        "v1",
+        ("supported",),
+        ({**case, field: bad},),
+        lambda *_: {"quality": 1, "supported": 1},
+    )
+    with pytest.raises(ValueError):
+        validate_study(study, {"regular": lambda x: x})
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "field",
+    ["trace_id", "id", "experiment_item_id", "experiment_id", "experiment_dataset_id"],
+)
+def test_verified_item_must_name_the_scored_task(field: str) -> None:
+    item = {
+        "trace_id": "t",
+        "id": "task",
+        "experiment_item_id": "case",
+        "experiment_id": "run",
+        "experiment_dataset_id": "set",
+    }
+    row = {"trace": "t", "observation": "task", "dataset_item": "case"}
+    verify_items([item], [row], "run", "set")
+    with pytest.raises(ValueError):
+        verify_items([{**item, field: "other"}], [row], "run", "set")
 
 
 @pytest.mark.integration
