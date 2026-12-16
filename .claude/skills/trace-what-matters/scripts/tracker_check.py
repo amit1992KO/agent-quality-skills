@@ -2,6 +2,7 @@
 
 import argparse
 import re
+from collections.abc import Iterator
 from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import TypedDict
@@ -143,6 +144,28 @@ def _ticket(
     }
 
 
+def _active_lines(spec: str) -> Iterator[tuple[int, str]]:
+    """Skip fenced examples and history, retaining source line numbers."""
+    fence = ""
+    history_depth = 0
+    for number, line in enumerate(spec.splitlines(), 1):
+        if fence:
+            if re.fullmatch(re.escape(fence) + re.escape(fence[0]) + "*", line.strip()):
+                fence = ""
+            continue
+        if marker := re.match(r"^ {0,3}(`{3,}|~{3,})", line):
+            fence = marker[1]
+            continue
+        if heading := re.match(r"^ {0,3}(#{1,6})\s+(.+)", line):
+            depth = len(heading[1])
+            if history_depth and depth > history_depth:
+                continue
+            title = heading[2].strip(" #").casefold()
+            history_depth = depth if title in {"history", "revision history"} else 0
+        if not history_depth:
+            yield number, line
+
+
 def _load(root: Path, folder: Path) -> list[_Ticket]:
     spec = _read(root, folder / "spec.md")
     # Only the active header can authorize work. Ignore history and examples.
@@ -156,7 +179,7 @@ def _load(root: Path, folder: Path) -> list[_Ticket]:
     except ValueError as exc:
         raise ValueError(f"spec.md: {exc}") from exc
     remaining: dict[str, str] = {}
-    for line_number, line in enumerate(spec.splitlines(), 1):
+    for line_number, line in _active_lines(spec):
         if match := _SPEC_ITEM.fullmatch(line.rstrip()):
             key, text = match.groups()
             if key in remaining:

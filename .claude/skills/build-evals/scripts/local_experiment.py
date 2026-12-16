@@ -96,6 +96,25 @@ def checked(
     return values
 
 
+def read_pages(fetch: Callable[..., Any], **filters: Any) -> list[Any]:
+    """Read every page, including empty intermediate pages, with a time bound."""
+    deadline = time.monotonic() + 30
+    cursor = None
+    seen: set[str] = set()
+    records: list[Any] = []
+    while True:
+        require(time.monotonic() < deadline, "readback deadline exceeded")
+        page = fetch(cursor=cursor, **filters)
+        records.extend(page.data)
+        cursor = page.meta.cursor
+        if not cursor:
+            return records
+        require(
+            isinstance(cursor, str) and cursor not in seen, "invalid or repeated cursor"
+        )
+        seen.add(cursor)
+
+
 def read_row(
     client: Any, study: Study, case: Record, item: Any, dataset_id: str, run_name: str
 ) -> Record:
@@ -103,18 +122,21 @@ def read_row(
     expected = checked(study, case["input"], item.output, case["target"])
     for delay in (0, 0.05, 0.2, 0.5):
         time.sleep(delay)
-        obs = client.api.observations.get_many(
-            trace_id=trace, fields="core,basic,io,metadata"
+        obs = read_pages(
+            client.api.observations.get_many,
+            trace_id=trace,
+            fields="core,basic,io,metadata",
         )
-        scores = client.api.scores.get_many(trace_id=trace, fields="subject")
-        require(not obs.meta.cursor and not scores.meta.cursor, "unexpected pagination")
-        if len(obs.data) >= 4 and len(scores.data) >= len(expected):
+        scores = read_pages(
+            client.api.scores.get_many, trace_id=trace, fields="subject"
+        )
+        if len(obs) >= 4 and len(scores) >= len(expected):
             break
     else:
         raise ValueError("incomplete readback")
-    nodes = {o.name: o for o in obs.data}
+    nodes = {o.name: o for o in obs}
     require(
-        len(nodes) == len(obs.data) == 4
+        len(nodes) == len(obs) == 4
         and set(nodes)
         == {
             "experiment-item-run",
@@ -131,7 +153,7 @@ def read_row(
             and o.environment == "sdk-experiment"
             and o.end_time is not None
             and o.end_time >= o.start_time
-            for o in obs.data
+            for o in obs
         ),
         "invalid observation",
     )
@@ -158,7 +180,7 @@ def read_row(
     verify_payload(task.input, case["input"])
     output = verify_payload(task.output, item.output)
     verify_payload(root.output, item.output)
-    ids = verify_scores([s.model_dump() for s in scores.data], trace, task.id, expected)
+    ids = verify_scores([s.model_dump() for s in scores], trace, task.id, expected)
     # Hash the same object retained in the receipt.
     return {
         "id": case["id"],
@@ -217,16 +239,22 @@ def one_run(
         max_concurrency=1,
     )
     client.flush()
-    result = client.api.experiments.list_items(
-        experiment_id=run.experiment_id, from_start_time=since, limit=50
+    result = read_pages(
+        client.api.experiments.list_items,
+        experiment_id=run.experiment_id,
+        from_start_time=since,
+        limit=50,
     )
-    runs = client.api.experiments.list(
-        id=run.experiment_id, from_start_time=since, limit=50
+    runs = read_pages(
+        client.api.experiments.list,
+        id=run.experiment_id,
+        from_start_time=since,
+        limit=50,
     )
     # Lite 0.1.2 can return other runs despite the ID filter. Always match locally.
-    matched = [r for r in runs.data if r.id == run.experiment_id]
+    matched = [r for r in runs if r.id == run.experiment_id]
     require(
-        not result.meta.cursor and not runs.meta.cursor and len(matched) == 1,
+        len(matched) == 1,
         "unconfirmed experiment",
     )
     header = matched[0]
@@ -239,14 +267,14 @@ def one_run(
     )
     by_id = {r.item.metadata["case"]: r for r in run.item_results}
     require(
-        len(by_id) == len(run.item_results) == len(result.data) == len(study.cases),
+        len(by_id) == len(run.item_results) == len(result) == len(study.cases),
         "missing or repeated item",
     )
     rows = [
         read_row(client, study, c, by_id[c["id"]], data.id, revision)
         for c in study.cases
     ]
-    verify_items([i.model_dump() for i in result.data], rows, header.id, data.id)
+    verify_items([i.model_dump() for i in result], rows, header.id, data.id)
     return {
         "schema": 1,
         "suite": study.suite,

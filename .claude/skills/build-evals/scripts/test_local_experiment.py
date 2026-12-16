@@ -5,10 +5,12 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from local_experiment import (
     Study,
+    read_pages,
     validate_study,
     verify_items,
     verify_payload,
@@ -60,6 +62,29 @@ def test_provider_payload_keeps_json_types(raw: str) -> None:
     assert verify_payload('{"n":0}', {"n": 0}) == {"n": 0}
     with pytest.raises(ValueError):
         verify_payload(raw, {"n": 0})
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("repeat", [False, True])
+def test_cursor_pagination_preserves_filters_and_prevents_loops(repeat: bool) -> None:
+    cursors: list[str | None] = []
+
+    def fetch(*, trace_id: str, cursor: str | None) -> SimpleNamespace:
+        assert trace_id == "wanted"
+        cursors.append(cursor)
+        assert len(cursors) <= 2
+        more = not cursor or repeat
+        return SimpleNamespace(
+            data=[] if not cursor else ["last"],
+            meta=SimpleNamespace(cursor="next" if more else None),
+        )
+
+    if repeat:
+        with pytest.raises(ValueError, match="cursor"):
+            read_pages(fetch, trace_id="wanted")
+    else:
+        assert read_pages(fetch, trace_id="wanted") == ["last"]
+    assert cursors == [None, "next"]
 
 
 @pytest.mark.integration

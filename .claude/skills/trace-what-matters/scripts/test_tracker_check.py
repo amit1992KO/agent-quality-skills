@@ -212,6 +212,24 @@ def test_active_work_needs_ready_and_confirmed_parent(
         read_tracker(tmp_path)
 
 
+@pytest.mark.parametrize("example", ["## History\n", "~~~md\n", "```text\n"])
+@pytest.mark.parametrize("active", [True, False])
+def test_quoted_criteria_cannot_change_active_scope(
+    tmp_path: Path, example: str, active: bool
+) -> None:
+    criterion = "- S1. Check the receipt.\n"
+    header = SPEC.removesuffix(criterion)
+    text = header + (criterion if active else "") + example + criterion
+    if not example.startswith("#"):
+        text += example[:3] + "\n"
+    tracker(tmp_path, spec=text)
+    if active:
+        assert read_tracker(tmp_path)[0]["state"] == "verified"
+    else:
+        with pytest.raises(ValueError, match="lacks criteria"):
+            read_tracker(tmp_path)
+
+
 def test_historical_alignment_is_not_authority(tmp_path: Path) -> None:
     spec = SPEC.replace("Alignment: confirmed\n", "")
     tracker(tmp_path, spec=spec + "\n## History\n\n~~~\nAlignment: confirmed\n~~~\n")

@@ -20,7 +20,11 @@ aq:TicketShape a sh:NodeShape ;
             SELECT $this WHERE {
               $this aq:state "verified" ; aq:covers ?condition .
               FILTER (NOT EXISTS { ?condition aq:proof ?file } ||
-                      NOT EXISTS { ?spec aq:defines ?condition ; aq:alignment "confirmed" } ||
+                      NOT EXISTS {
+                        ?spec a aq:StageSpec ; aq:defines ?condition ;
+                              aq:alignment "confirmed" ; aq:specifiedIn ?plan .
+                        ?plan a aq:Evidence .
+                      } ||
                       EXISTS { $this aq:blockedBy ?other . FILTER NOT EXISTS { ?other aq:state "verified" } })
             }
         """
@@ -65,6 +69,19 @@ aq:ScoreShape a sh:NodeShape ;
 
 aq:ReviewShape a sh:NodeShape ;
     sh:targetClass aq:Review ;
+    sh:sparql [
+        sh:message "Compare distinct runs with the same population and rubric." ;
+        sh:select """
+            PREFIX aq: <urn:agent-quality:>
+            SELECT $this WHERE {
+              $this aq:baseline ?base ; aq:candidate ?candidate .
+              ?base aq:population ?population ; aq:rubric ?rubric .
+              ?candidate aq:population ?otherPopulation ; aq:rubric ?otherRubric .
+              FILTER (?base = ?candidate || ?population != ?otherPopulation ||
+                      ?rubric != ?otherRubric)
+            }
+        """
+    ] ;
     sh:property [ sh:path aq:baseline ; sh:class aq:Experiment ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path aq:candidate ; sh:class aq:Experiment ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path aq:disposition ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
