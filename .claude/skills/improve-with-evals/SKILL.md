@@ -15,6 +15,8 @@ Read the shared [stage workflow](../trace-what-matters/references/stage-work.md)
 
 ## 1. Define the direction before optimizing
 
+**Check the state before choosing a change.** [Compare machine state, agent-visible context and the human mental model](../trace-what-matters/references/discovery.md#compare-machine-state-with-the-human-mental-model) even without a prior evaluation. Identify which mismatch the change should resolve and where it should leave behavior alone.
+
 Recover the beneficiary, unit of work, constraints, acceptable alternatives, excellent example, proof and window from `trace-what-matters`. Find the measured baseline from `build-evals`. Reuse confirmed answers. If either is missing, fill the relevant gap and continue.
 
 Start with a recurring costly intervention or a serious confirmed harm. Name who had to redo what, which next action stalled or became unsafe, and which earlier check could have prevented it. Work backward from the desired action to the smallest observable change. If there is no supported failure, look for a useful improvement among successful cases.
@@ -54,7 +56,7 @@ After alignment use `implement-spec` for ready tickets, one reversible change at
 
 Use the correct lever. For a data gap fix the recorder. For a bad judge repair and recalibrate it. For behavior, locate the first decision that could have changed the result. Consider context, examples, interface, execution, timing or policy. Use the project's normal diagnosis, implementation and review skills. Preserve all unrelated behavior. Create a reversible candidate within authorization, then run it. If access is limited, implement and label an isolated prototype.
 
-Use `build-evals` for paired runs, with a fixed reference set, environment, scorer and equal budget. Reset state. Randomize order and blind human comparison when relevant. Repeat variable runs, compare uncertainty at the work-item level, inspect segment losses and check cost and delay. Include a shortcut that can raise the average while hurting the user. Retain every attempt. Never change a rubric to rescue an experiment.
+Use `build-evals` for paired runs, with a fixed reference set, environment, scorer and equal budget. Reset each pair to the same machine state, clock and source versions. Match agent inputs unless changing access to context is the experiment. In that case record what each variant received. Randomize order and blind human comparison when relevant. Repeat variable runs, compare uncertainty at the work-item level, inspect segment losses and check cost and delay. Include a shortcut that can raise the average while hurting the user. Retain every attempt. Never change a rubric to rescue an experiment.
 
 For compatible binary receipts use the optional [comparison tool](references/loop.md#compare-local-receipts). Prefer a native comparison that preserves the same checks. Report changed examples, wins, losses, unchanged, unknowns and remaining opportunities. Separate discovery from confirmation. Use [evidence guidance](references/evidence.md) for sampling, judge drift and mature outcomes.
 

@@ -12,7 +12,23 @@ Keep this note separate from the unit of work, scoring rules and behavior tags. 
 
 **Ask one decision at a time.** Explain what changes with the answer. Offer concrete choices when useful and let the person answer in their own words. Include **“I don’t understand. Explain it another way.”** as a selectable choice on every questionnaire item, in the person's language. Keep it separate from “I’m unsure” and “Something else.” In plain chat, include the same invitation directly under a decision question. If choices are limited, keep the explanation option and simplify the others.
 
-When selected, keep the original decision open. Record no label, vote, consent or approval. Change the explanation level and use one specific example from their work. Show what each option would change, ask the same decision again and keep the explanation option. If it still does not land, ask for a recent example or leave the decision open. Never treat a request for clarity as a failure by the agent being evaluated.
+**Change the level of abstraction.** When someone asks for another explanation, keep the decision open. If a technical field is confusing, explain what it allows the person to do. If the rule feels too broad, put them in one concrete case from their work. Preserve the options and their consequences, ask the same choice again and keep the explanation option. Once they choose, translate their answer back into a rule and an observable check.
+
+The clarification itself supplies no label, vote, consent or approval. If the choice is still unclear, ask for a recent example or leave it open. Never treat a request for clarity as a failure by the agent being evaluated.
+
+## Compare machine state with the human mental model
+
+Pause just before one consequential choice. Fix the item, actor, decision time and revision. Without traces, walk through a correction or a synthetic case. Mark assumptions and unknowns. Keep proposed behavior separate from observed events.
+
+| View | What belongs in the quality record |
+| --- | --- |
+| Machine state | What was true then? Cite the authoritative source, effective time and version. Identify the current state, the rule, who may act and the allowed next states. |
+| Agent-visible context | Which inputs, instructions and tool results actually reached the agent by then? Separate stale copies, sources it could look up and facts it could never see. Receipt alone cannot establish use. Never request private reasoning. |
+| Human mental model | Before revealing the result, find out what the person believes has happened, what they think the agent can see and what they predict it will do next. Record whose expectation this is and whether they confirmed it or you inferred it. Acknowledging an expectation establishes neither the facts nor the rule. Keep communication preferences separate. |
+
+**Test the prediction.** Change one fact while holding the rest fixed. Would the person's prediction and the permitted action change together? Capture any difference before choosing evidence.
+
+**Check the mismatch.** Compare the person’s assumptions with source history and the inputs actually delivered. Compare the predicted and permitted actions with the observed choice, resulting state and independent proof of any effect. If the person expected a correction to be visible, check which version reached the agent before it acted. Test both versions. Ask the owner to settle disputed rules. Leave unsupported judgments open.
 
 ## Work forward and backward
 

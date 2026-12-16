@@ -19,6 +19,18 @@ Audience and language, explanation level (everyday action, business rule or impl
 
 Decision, chosen unit, example of acceptable work, better example, harmful shortcut, alternative and trade-off.
 
+## State at the decision
+
+Use one comparison per material decision or link the quality record by revision. Name the item, actor and decision time. Mark assumptions and missing evidence.
+
+| View | Record |
+| --- | --- |
+| Machine state | Facts in force, authoritative source, version, effective time, rule and allowed transition. |
+| Agent-visible context | Inputs and versions received by then, stale or missing facts and evidence of delivery. |
+| Human mental model | Role, belief about current state and agent access, predicted next action, confirmed or inferred. |
+| Observed result | Actual choice, transition and independent evidence of the effect, or unknown. |
+| Challenge | One changed fact, revised prediction, permitted action, mismatch, deciding check and what to revisit after the first traces. |
+
 ## User Stories
 
 Which recipient can take which next action without redoing what work? What stays under human control? Work backward to the necessary current facts, their sources and versions, the evidence of use and the fallback if a check is missing. Record readiness separately from later use and benefit.

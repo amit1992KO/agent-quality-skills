@@ -3,6 +3,9 @@
 | Term | Meaning | Library example |
 | --- | --- | --- |
 | Decision | A choice that changes what happens next. | Answer or ask a librarian. |
+| Machine state | The facts in force in the system at the moment of a decision. | The library marked the 10:00 notice disputed before the reply. |
+| Agent-visible context | The information that reached the agent by that moment. | The assistant received the time and the dispute flag. |
+| Mental model | What a person believes is already true and predicts will happen next. | A visitor expects the assistant to check for disputes before giving a definite time. |
 | Handoff readiness | The evidence and conditions that let the recipient take a specified next action without repeating the work. | A visitor has a confirmed time and can plan the trip. |
 | Behavior code | A stable name for a precisely defined action or omission under stated conditions. | Presenting a disputed opening time as confirmed. |
 | Finding | An evidence-based judgment about one behavior in one decision. | The reply gave the disputed time. Why it did so is still unknown. |

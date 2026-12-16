@@ -52,6 +52,8 @@ Two ads show one purchase per 100 recorded visits. One needed twice as many clic
 
 ## 3. Interview where judgment changes the design
 
+**Check the state before choosing events.** [Compare machine state, agent-visible context and the human mental model](references/discovery.md#compare-machine-state-with-the-human-mental-model) even without traces. Use a mismatch to choose what to capture before the decision and which effect to confirm afterward.
+
 Start with the most consequential recheck, correction or intervention. Translate it into a choice in the user's language. Show why it matters now. Ask one question at a time and adapt the communication note if the person struggles or asks for more detail. Find technical facts yourself. Reuse confirmed answers.
 
 - **Open with a useful contrast.** In a few sentences, show what the evidence establishes, what it leaves open and why that matters. When two readings fit, name both. Ask the question whose answer would most change the design. Wait for the answer before asking dependent questions.
@@ -61,7 +63,7 @@ Start with the most consequential recheck, correction or intervention. Translate
 
 Maintain one versioned **quality record** in the project's existing spec or evaluation plan. Update it with each confirmed answer. A brief that already contains the following information is enough.
 
-| Decision, recipient and next action | Eligible unit and current context | Minimum, evidence and fallback | Acceptable, excellent and harmful examples | Behavior code and work to save | Outcome, window and missing rule | Owner, status and revision |
+| Decision, recipient and next action | Eligible unit and state comparison | Minimum, evidence and fallback | Acceptable, excellent and harmful examples | Behavior code and work to save | Outcome, window and missing rule | Owner, status and revision |
 |---|---|---|---|---|---|---|---|
 
 For example, two sales drafts both obey a no-send instruction. One still leaves the salesperson looking for the agreed deadline. Counting sends cannot distinguish them. Ask whether reduced research is the intended benefit, what the operator would do when the deadline is disputed, and what would prove the draft saved work. Capture both the original commitment and the later correction or approval without inventing a deadline. A useful draft today can become tomorrow’s minimum once the owner agrees.

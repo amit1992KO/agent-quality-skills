@@ -14,7 +14,13 @@ Use [discovery](discovery.md) before asking a question or taking over a prior de
 
 Distinguish the owner's decisions, facts, reversible implementation choices and unanswered judgments. Reuse explicit decisions within their scope. Ask for the one missing decision that changes the path. Continue independent work while waiting. A plan-only request ends after design and review. A build request permits execution within the agreed scope. New spending, authority or live data paths need their own mandate.
 
-## 2. Write the stage spec before implementation
+## 2. Check the state before choosing evidence
+
+On direct entry or handoff, [compare machine state, agent-visible context and the human mental model](discovery.md#compare-machine-state-with-the-human-mental-model). Show the person where the prediction, permitted action and observed result agree or diverge. Record the one fact that changes the answer or the open question and how to test it.
+
+Reuse this comparison by revision. With no traces, start provisionally. Check it against the first traces and independent records, including a case that challenges the prediction. Preserve corrections, revise affected checks and return changed judgments to the owner.
+
+## 3. Write the stage spec before implementation
 
 Use the project's existing process, including `to-spec` where installed. For each stage make the following information visible **before changing its target**. Use [the stage template](../assets/stage.md) if no equivalent exists.
 
@@ -23,7 +29,7 @@ Use the project's existing process, including `to-spec` where installed. For eac
 - State the permitted edits, cost, limits, failure behavior, rollback and what is explicitly excluded. Record the source of approval or mark it proposed. Name any tests whose safety depends on a sandbox.
 - Share a short written plan or table by default. Explain the decision, alternatives, steps, failure path, open questions and evidence in the recipient's terms. **Diagrams are optional.** Use `diagram` if requested or explicitly required by the project. If a picture could clarify a complicated branch, offer it without delaying work. Tool availability alone never triggers rendering. Without a request or project rule, prose is complete and no visual artifact is owed. When a visual is requested, agree on the useful format and keep it current. At review share actual results and evidence in the chosen format.
 
-## 3. Build the ticket plan
+## 4. Build the ticket plan
 
 Read `docs/agents/issue-tracker.md`, `domain.md` and `triage-labels.md` where configured. In an unconfigured project use `setup-matt-pocock-skills` if available or start with the local Markdown format below. Prefer the owning tracker. For local Markdown use `.scratch/<feature>/spec.md` and one `issues/NN-<slug>.md` file per end-to-end ticket. No remote publishing is implied by local setup.
 
@@ -35,13 +41,13 @@ For the bundled local Markdown format, split the [template](../assets/stage.md) 
 
 Start unresolved specs with `Status: needs-info` and `Alignment: proposed`. Record the decision needed under `Authority:`. For agreed work reference the actual authorization, set `Alignment: confirmed` and use a ready triage status. An agent cannot grant itself authority by setting a field. Preserve the original decision source. If one stage is unresolved, give it a separate proposed spec so other work within scope can continue. Capture a digest of the reviewed spec, tickets and evidence. Reject edits under an unchanged revision. Check comments for an explicit closure or the owner and reason for dropping the work.
 
-## 4. Implement from the spec
+## 5. Implement from the spec
 
 Use `implement-spec` with the project's actual repository and review conventions. For a folder without Git use isolated files and recorded revisions. Start at the highest public interface. Apply `tdd` to demonstrate the unmet behavior, then make the smallest change and verify the same interface. For an existing failure use `diagnosing-bugs` to isolate it. Protect working alternatives and observe negative controls.
 
 Keep the model current with [the ontology protocol](ontology.md). If the meaning of a decision changes, revise the spec and affected checks first. Reopen only dependent work. Compatibility of prior evidence must be demonstrated. Bring a changed business judgment back to its owner.
 
-## 5. Verify, review and close
+## 6. Verify, review and close
 
 For each criterion link revision, expected result, actual result, independent proof, scope and reviewer. Record missing evidence as pending or unknown. A complete plan cannot close a deployment ticket. A synthetic success cannot close a production outcome. To reopen a verified local ticket, preserve its prior closure as dated history, remove the active closure field, return affected checks to open and move obsolete evidence to the comments. Recheck downstream dependencies before claiming work.
 

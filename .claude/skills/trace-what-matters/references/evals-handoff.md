@@ -19,6 +19,7 @@ For each metric give priority, existing or proposed status, question, unit, deno
 |---|---|
 | Stage agreement | Decision owner, active scope and authorization source, spec revision, ticket and criterion IDs, blockers, evidence paths, ontology version and written plan. Recheck each before implementing the next stage. |
 | Next action | Recipient, what they can do without rework, which checks must hold, what remains their choice, how to observe later benefit and which language to use with them. |
+| State at the decision | Link the [comparison](discovery.md#compare-machine-state-with-the-human-mental-model) by revision. Preserve machine state and source, agent-visible context and the human mental model (confirmed or inferred). Give permitted and observed transitions, independent proof of the effect or an explicit gap, the changed fact and the check it calls for. |
 | Behavior | Stable code and revision, eligible unit, detection point, proof and missing rule, positive safeguard or diagnostic label, near miss, reviewer and response. |
 | Dataset | Version, stable case keys, approved source, synthetic or redacted fixtures, split, eligibility, expected skips, reserved cases and who reviews them |
 | Replay | Entry point, isolated project and environment, reset and teardown, dependency versions, stubbed effects, independent run key and evidence of completeness |

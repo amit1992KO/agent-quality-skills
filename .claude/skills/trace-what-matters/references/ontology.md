@@ -5,7 +5,7 @@ An ontology records which things exist, what makes two records refer to the same
 ## Start with questions
 
 1. Which decision, obligation or beneficiary does this evidence concern? Can one item span workers, revisions or attempts?
-2. Which version was available when the decision was made? Does an update replace an earlier fact, dispute it or merely arrive later?
+2. Which version was in force at decision time, which reached the agent and which did the person expect? Does an update replace an earlier fact, dispute it or merely arrive later?
 3. For one criterion, which ticket, exact observation, rubric and score support completion? Which missing proof would leave it open?
 4. If two candidates have an equal aggregate, which protected case or later outcome changes the decision?
 5. Which accepted result becomes uncertain when a term, label or metric changes? What work should reopen?
@@ -15,6 +15,8 @@ An ontology records which things exist, what makes two records refer to the same
 Start with the project's glossary and decisions. Have the domain owner settle ambiguous meanings using contrasting cases. Record a stable concept ID, definition, example, exclusion, source, status, applicable period and replacement rule. Record each important relation with direction, cardinality, identity authority, permitted values, missing meaning and a counterexample. Keep unconfirmed terms in a proposed revision. A statement in a log is evidence about a claim. It may be stale or wrong.
 
 The [OWL starter](../assets/quality.ttl) and [SHACL checks](../assets/quality.shacl.ttl) cover specs, work, evidence, runs, scores and decisions. Reuse the project's ontology first. Extend it with the actual business objects, actors and obligations needed to answer the questions. For example a promise, source amendment and draft are distinct. A confirmed amendment can supersede a date. A disputed change cannot establish a new one. Preserve the old record.
+
+Keep the [state comparison](discovery.md#compare-machine-state-with-the-human-mental-model) in the versioned quality record. Link the decision to its source history, inputs, permitted transition and observed effect using the project's terms. A person's prediction is a claim with its own source and confirmation status. Reserve `aq:state` for ticket status.
 
 In this model each stage points to its reviewed spec with `aq:specifiedIn` and each ticket to its history with `aq:trackedIn`. Give each document a versioned reference and digest. Use `aq:alignment` for confirmed or proposed scope. Link the unmeasured outcome to the ticket that would resolve it with `aq:awaits`. Require a typed, confirmed stage spec linked to its reviewed document before closing a ticket. Each review compares distinct runs with the same population and rubric. Validate the graph first, then run [the proof query](../assets/check-proof.rq) and compare it with an independent list of expected criteria. No returned rows means no matching proof. A file digest detects drift relative to a reviewed snapshot. It cannot establish agreement.
 
