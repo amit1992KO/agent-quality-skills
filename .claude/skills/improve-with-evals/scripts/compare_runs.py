@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from datetime import datetime
@@ -20,6 +21,17 @@ def require(condition: bool, reason: str) -> None:
 def text_id(value: Any) -> str:
     require(isinstance(value, str) and bool(value.strip()), "missing identifier")
     return value
+
+
+def load_receipt(raw: str) -> Record:
+    def unique_keys(pairs: list[tuple[str, Any]]) -> Record:
+        record = dict(pairs)
+        require(len(record) == len(pairs), "duplicate JSON field")
+        return record
+
+    data = json.loads(raw, object_pairs_hook=unique_keys)
+    require(isinstance(data, dict), "expected a JSON object")
+    return data
 
 
 def index(run: Record) -> dict[str, Record]:
@@ -58,6 +70,16 @@ def index(run: Record) -> dict[str, Record]:
         require(key not in rows, "duplicate case")
         require(row["group"] in ("goal", "protect"), "unknown group")
         text_id(row["slice"])
+        if "synthetic_output" in row:
+            output = row["synthetic_output"]
+            require(isinstance(output, dict), "invalid retained output")
+            raw = json.dumps(
+                output, sort_keys=True, allow_nan=False, separators=(",", ":")
+            )
+            require(
+                hashlib.sha256(raw.encode()).hexdigest() == row.get("output_hash"),
+                "retained output differs from verified hash",
+            )
         scores = row["scores"]
         require(names == set(scores) == set(row["score_ids"]), "missing or extra score")
         require(
@@ -139,8 +161,8 @@ def main() -> None:
     args = parser.parse_args()
     try:
         result = compare(
-            json.loads(args.baseline.read_text(encoding="utf-8")),
-            json.loads(args.candidate.read_text(encoding="utf-8")),
+            load_receipt(args.baseline.read_text(encoding="utf-8")),
+            load_receipt(args.candidate.read_text(encoding="utf-8")),
             args.minimum_gain,
         )
     except (KeyError, TypeError, AttributeError, ValueError, OSError) as error:

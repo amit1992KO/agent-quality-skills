@@ -44,6 +44,13 @@ def digest(data: Any) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def verify_payload(raw: str, expected: Record) -> Record:
+    """Compare canonical JSON so a Boolean cannot stand in for a number."""
+    actual = json.loads(raw)
+    require(digest(actual) == digest(expected), "task data differs")
+    return actual
+
+
 def verify_scores(
     scores: list[Record], trace: str, task: str, expected: dict[str, int]
 ) -> dict[str, str]:
@@ -145,12 +152,14 @@ def read_row(
         "wrong dataset link",
     )
     require(
-        json.loads(task.input) == case["input"]
-        and json.loads(task.output) == item.output
-        and json.loads(root.output) == item.output,
-        "task data differs",
+        task.input is not None and task.output is not None and root.output is not None,
+        "missing task data",
     )
+    verify_payload(task.input, case["input"])
+    output = verify_payload(task.output, item.output)
+    verify_payload(root.output, item.output)
     ids = verify_scores([s.model_dump() for s in scores.data], trace, task.id, expected)
+    # Hash the same object retained in the receipt.
     return {
         "id": case["id"],
         "group": case["group"],
@@ -160,12 +169,8 @@ def read_row(
         "dataset_item": item.item.id,
         "scores": expected,
         "score_ids": ids,
-        "output_hash": digest(item.output),
-        **(
-            {"synthetic_output": json.loads(task.output)}
-            if study.retain_synthetic_outputs
-            else {}
-        ),
+        "output_hash": digest(output),
+        **({"synthetic_output": output} if study.retain_synthetic_outputs else {}),
     }
 
 

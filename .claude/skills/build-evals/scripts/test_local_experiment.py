@@ -7,7 +7,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from local_experiment import Study, validate_study, verify_items, verify_scores
+from local_experiment import (
+    Study,
+    validate_study,
+    verify_items,
+    verify_payload,
+    verify_scores,
+)
 
 
 @pytest.mark.unit
@@ -46,6 +52,14 @@ def test_verified_item_must_name_the_scored_task(field: str) -> None:
     verify_items([item], [row], "run", "set")
     with pytest.raises(ValueError):
         verify_items([{**item, field: "other"}], [row], "run", "set")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("raw", ['{"n":false}', '{"n":0.0}', '{"n":1}'])
+def test_provider_payload_keeps_json_types(raw: str) -> None:
+    assert verify_payload('{"n":0}', {"n": 0}) == {"n": 0}
+    with pytest.raises(ValueError):
+        verify_payload(raw, {"n": 0})
 
 
 @pytest.mark.integration

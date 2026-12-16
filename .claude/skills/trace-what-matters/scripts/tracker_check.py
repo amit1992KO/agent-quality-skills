@@ -10,7 +10,8 @@ _CRITERION = r"([A-Z]+[0-9]+)\. (\S.*)"
 _SPEC_ITEM = re.compile(r"- " + _CRITERION)
 # A typo in a list item must not silently remove work from the specification.
 _SPEC_CANDIDATE = re.compile(
-    r"\s*(?:(?:[-+*]|[0-9]+[.)])\s*(?:\[[^\]]*\](?!\()|[a-zA-Z]+[0-9]+)"
+    r"\s*(?:(?:[-+*]|[0-9]+[.)])\s*(?:\[[^\]]*\](?!\()"
+    r"|[a-zA-Z]+[0-9]+|(?:\*\*|__|\[|`)?[A-Z]+[ -]?[0-9]+[.:])"
     r"|\[[ xX]\]|[a-zA-Z]+[0-9]+[.:])"
 )
 _ITEM = re.compile(r"- \[([x ])\] " + _CRITERION)
@@ -144,12 +145,14 @@ def _ticket(
 
 def _load(root: Path, folder: Path) -> list[_Ticket]:
     spec = _read(root, folder / "spec.md")
+    # Only the active header can authorize work. Ignore history and examples.
+    header = re.split(r"^\s*(?:##+\s|```|~~~)", spec, maxsplit=1, flags=re.MULTILINE)[0]
     try:
-        revision = _field(spec, "Revision")
-        scope = _field(spec, "Scope")
-        status = _field(spec, "Status", _LABELS)
-        alignment = _field(spec, "Alignment", {"confirmed", "proposed"})
-        _field(spec, "Authority")
+        revision = _field(header, "Revision")
+        scope = _field(header, "Scope")
+        status = _field(header, "Status", _LABELS)
+        alignment = _field(header, "Alignment", {"confirmed", "proposed"})
+        _field(header, "Authority")
     except ValueError as exc:
         raise ValueError(f"spec.md: {exc}") from exc
     remaining: dict[str, str] = {}

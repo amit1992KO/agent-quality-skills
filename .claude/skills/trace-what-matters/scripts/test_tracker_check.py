@@ -212,6 +212,13 @@ def test_active_work_needs_ready_and_confirmed_parent(
         read_tracker(tmp_path)
 
 
+def test_historical_alignment_is_not_authority(tmp_path: Path) -> None:
+    spec = SPEC.replace("Alignment: confirmed\n", "")
+    tracker(tmp_path, spec=spec + "\n## History\n\n~~~\nAlignment: confirmed\n~~~\n")
+    with pytest.raises(ValueError, match="Alignment"):
+        read_tracker(tmp_path)
+
+
 def test_proposed_work_can_stay_blocked(tmp_path: Path) -> None:
     spec = SPEC.replace("ready-for-agent", "needs-info").replace(
         "confirmed", "proposed"
@@ -234,6 +241,10 @@ def test_proposed_work_can_stay_blocked(tmp_path: Path) -> None:
         "* X1. Do a critical check",
         "- X1 Do a critical check",
         "- x1. Do a critical check",
+        "- **X1.** Do a critical check",
+        "- [X1. Do a critical check](example.md)",
+        "- X 1. Do a critical check",
+        "- X-1. Do a critical check",
         "X1. Do a critical check",
     ],
 )

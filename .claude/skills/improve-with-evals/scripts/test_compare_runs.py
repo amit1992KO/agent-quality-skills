@@ -1,7 +1,7 @@
 """Run with pytest from this directory. No credentials, provider or data needed."""
 
 import pytest
-from compare_runs import compare
+from compare_runs import compare, load_receipt
 
 pytestmark = pytest.mark.unit
 
@@ -94,6 +94,23 @@ def test_schema_requires_an_integer(schema: object) -> None:
     candidate["schema"] = schema
     with pytest.raises(ValueError):
         compare(trial("base", [1, 0, 0, 1]), candidate)
+
+
+def test_repeated_score_cannot_override_failure() -> None:
+    with pytest.raises(ValueError):
+        load_receipt('{"scores":{"allowed": 0, "allowed": 1}}')
+
+
+def test_retained_evidence_must_match_the_verified_output() -> None:
+    base = trial("base", [1, 0, 0, 1])
+    candidate = trial("new", [1, 1, 0, 1])
+    row = candidate["rows"][1]
+    row.update(synthetic_output={"answer": "changed"}, output_hash="0" * 64)
+    with pytest.raises(ValueError):
+        compare(base, candidate)
+    del row["output_hash"]
+    with pytest.raises(ValueError):
+        compare(base, candidate)
 
 
 def test_missing_evidence_is_never_a_gain() -> None:
