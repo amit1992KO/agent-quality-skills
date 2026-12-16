@@ -33,6 +33,8 @@ def test_example_decisions(args: list[str], tmp_path: Path) -> None:
     unsafe, supported = results
     assert unsafe["decision"] == "reject" and unsafe["blocked"] == ["disputed"]
     assert supported["decision"] == "promising" and supported["blocked"] == []
+    assert unsafe["by_guard"]["supported"]["introduced"] == ["disputed"]
+    assert supported["by_guard"]["supported"]["candidate_failures"] == []
     for variant in ("regular", "guess", "checked"):
         receipt = json.loads((directory / f"{variant}.json").read_text())
         assert receipt["verified"] is True

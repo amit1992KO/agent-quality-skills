@@ -92,6 +92,21 @@ def index(run: Record) -> dict[str, Record]:
     return rows
 
 
+def _guard_report(pairs: dict[str, tuple[int | None, int | None]]) -> Record:
+    """Count known failures on either side. A change needs both scores."""
+    cases = pairs.items()
+    return {
+        "total": len(pairs),
+        "baseline_failures": [key for key, (old, _) in cases if old == 0],
+        "candidate_failures": [key for key, (_, new) in cases if new == 0],
+        "introduced": [key for key, pair in cases if pair == (1, 0)],
+        "persistent": [key for key, pair in cases if pair == (0, 0)],
+        "resolved": [key for key, pair in cases if pair == (0, 1)],
+        "baseline_unknown": [key for key, (old, _) in cases if old is None],
+        "candidate_unknown": [key for key, (_, new) in cases if new is None],
+    }
+
+
 def compare(base: Record, candidate: Record, minimum_gain: int = 1) -> Record:
     """Reject harm before comparing goal counts. Never infer statistical certainty."""
     require(type(minimum_gain) is int and minimum_gain > 0, "invalid minimum gain")
@@ -108,7 +123,8 @@ def compare(base: Record, candidate: Record, minimum_gain: int = 1) -> Record:
     gains, losses, unknown, blocked, remaining = [], [], [], [], []
     goal = Counter(total=0, before=0, after=0)
     slices: dict[str, Counter[str]] = {}
-    for key in sorted(a):
+    case_ids = sorted(a)
+    for key in case_ids:
         old, new = a[key], b[key]
         require(all(old[k] == new[k] for k in ("group", "slice")), "changed case group")
         left, right = old["scores"], new["scores"]
@@ -144,6 +160,15 @@ def compare(base: Record, candidate: Record, minimum_gain: int = 1) -> Record:
         "minimum_gain": minimum_gain,
         "goal": dict(goal),
         "by_slice": slices,
+        "by_guard": {
+            name: _guard_report(
+                {
+                    key: (a[key]["scores"][name], b[key]["scores"][name])
+                    for key in case_ids
+                }
+            )
+            for name in base["guards"]
+        },
         "gains": gains,
         "losses": losses,
         "blocked": blocked,
