@@ -48,6 +48,7 @@ class World:
 
     units: int = 48
     effect: float = 1.0  # what the agent truly does to the cost, 1.0 is nothing
+    uneven: float = 0.0  # how much that differs from unit to unit
     season: float = 1.0  # what happens to everyone's cost
     easier: float = 1.0  # how many times more leads the easy segment gets
     drift: float = 0.12  # how much one unit's cost wanders each week
@@ -73,6 +74,8 @@ def one_trial(world: World, seed: int) -> list[dict[str, Any]]:
             change = 1.0
             if trial:
                 change = world.effect if groups.get(name) == "agent" else 1
+                if world.uneven and groups.get(name) == "agent":
+                    change *= rng.lognormvariate(-(world.uneven**2) / 2, world.uneven)
                 change *= world.season
                 leads *= world.easier if easy[name] else 1
             for week in range(weeks):

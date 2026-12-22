@@ -27,6 +27,7 @@ import re
 import textwrap
 import tomllib
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
@@ -47,9 +48,13 @@ ROLES = ("goal", "protect")
 RUNS = 5  # runs of every case in one round
 ROUNDS = 3
 RECHECK = 20  # fresh runs of a case that got worse
+GROUP = 3  # cases in a group. With fewer, one odd case would speak for the group.
 # The chance of a lucky gain in one round. In simulations, an unchanged agent then
 # looks better in about 2% of comparisons, even after three rounds.
 LUCK = 0.0082
+# The chance of a false alarm that some group got worse. It is higher than LUCK because
+# asking the owner once too often costs less than missing a group that lost.
+HARM = 0.05
 # A stable case is right 80% of the time or more. These bars keep the chance that any
 # stable case is called lost under 5%: (case and check pairs, fewer passes needed).
 RECHECK_BARS = ((6, 6), (18, 7), (63, 8), (248, 9), (math.inf, 10))
@@ -959,7 +964,7 @@ def change_in_passes(
         share = (sum(values) + 1) / (len(values) + 2)
         spread += share * (1 - share) / len(values)
     margin = z * math.sqrt(spread) / len(pairs)
-    return change, change - margin, change + margin
+    return change, max(-1.0, change - margin), min(1.0, change + margin)
 
 
 def change_in_number(
@@ -1039,6 +1044,28 @@ def judge_check(
             "a change has no percentage. Use a pass-fail check, such as 'under 5'."
         ) from None
     return row
+
+
+def judge_groups(goal: Goal, cases: Cases, old: Version, new: Version) -> list[Json]:
+    """Judge each check within each group, so an average can't hide who lost."""
+    found: dict[tuple[str, str], list[tuple[list[float], list[float]]]] = {}
+    for case, about in cases.items():
+        for check in goal.checks:
+            pair = old.main.known(case, check.id), new.main.known(case, check.id)
+            if about.group and check.id in applies(goal, about) and all(pair):
+                found.setdefault((check.id, about.group), []).append(pair)
+    checks = {check.id: check for check in goal.checks}
+    large = {key: pairs for key, pairs in found.items() if len(pairs) >= GROUP}
+    several = [key for key in large if sum(key[0] == other[0] for other in large) > 1]
+    z = NormalDist().inv_cdf(1 - HARM / max(1, len(several)))
+    rows = []
+    for name, group in several:
+        with suppress(ValueError):  # an average of 0 has no percentage
+            row = measure(
+                checks[name], large[name, group], 0.0 if goal.repeatable else z
+            )
+            rows.append({"check": name, "group": group} | row)
+    return rows
 
 
 def judge_limit(
@@ -1186,6 +1213,7 @@ def compare(
         "checks": [judge_check(c, goal, cases, old, new, z) for c in goal.checks],
         "limits": [judge_limit(c, goal, cases, old, new, luck) for c in goal.limits],
         **judge_cases(goal, cases, old, new),
+        "groups": judge_groups(goal, cases, old, new),
         "missing": missing,
         "untested_graders": list(untested),
         "notes": list(history.notes),
@@ -1193,15 +1221,16 @@ def compare(
         "judged_by": sorted({c.judged_by for c in goal.judged.values()}),
     }
     steady = unsteady(goal, cases, (old, new)) if goal.repeatable else []
-    verdict, step = decide(goal, result, history, steady)
     waiting = result.pop("waiting")
-    asked = verdict == UNCLEAR and step.startswith(RECHECK_STEP)
-    return result | {
-        "verdict": verdict,
-        "next": step,
-        "recheck": waiting if asked else [],
-        "looks_worse": [] if asked else waiting,
-    }
+    result["recheck"] = waiting
+    if any(row["result"] == "worse" for row in result["groups"]):
+        # The loss is proven. Only a protected case could still change the answer.
+        result["recheck"] = [c for c in waiting if c in result["protected_down"]]
+    verdict, step = decide(goal, result, history, steady)
+    if not (verdict == UNCLEAR and step.startswith(RECHECK_STEP)):
+        result["recheck"] = []
+    rest = [case for case in waiting if case not in result["recheck"]]
+    return result | {"verdict": verdict, "next": step, "looks_worse": rest}
 
 
 RECHECK_STEP = "Something that worked may have broken."
@@ -1253,9 +1282,9 @@ def decide(
         if "worse" in (row["result"], row.get("protected", {}).get("result"))
     ]
     if gained or "less" in status:
-        if result["waiting"]:
+        if result["recheck"]:
             return UNCLEAR, (
-                f"{RECHECK_STEP} Run {listing(result['waiting'])} {RECHECK} more times "
+                f"{RECHECK_STEP} Run {listing(result['recheck'])} {RECHECK} more times "
                 f"on each version. Save the new runs, numbered 1 to {RECHECK}, as "
                 f"runs/{old}-recheck.csv and runs/{new}-recheck.csv."
             )
@@ -1264,9 +1293,13 @@ def decide(
                 "Decide whether breaking the limit less often is good enough to ship. "
                 "Record why."
             )
-        if result["lost"] or worse:
-            lost = [row["case"] for row in result["lost"]]
-            what = " and ".join([*(f"case {case}" for case in lost), *worse])
+        groups = sorted(
+            {r["group"] for r in result["groups"] if r["result"] == "worse"}
+        )
+        if result["lost"] or worse or groups:
+            lost = [f"case {row['case']}" for row in result["lost"]]
+            losers = [f"group {group}" for group in groups]
+            what = " and ".join([*losers, *lost, *worse])
             return ASK, f"Decide whether the gain is worth losing {what}. Record why."
         if result["untested_graders"]:
             listed = ", ".join(row["id"] for row in result["untested_graders"])
@@ -1429,6 +1462,11 @@ def show(result: Json) -> str:
                 "Worse",
                 f"The same, on protected cases: {describe(row, row['protected'])}",
             )
+    kinds = {row["id"]: row for row in result["checks"]}
+    for row in result["groups"]:
+        if row["result"] == "worse":
+            check = kinds[row["check"]]
+            add("Worse", f"Group {row['group']}: {check['says']}", describe(check, row))
     for row in result["limits"]:
         (a, n), (b, m) = row["current"], row["new"]
         if a and row["status"] in ("less", "fixed", "held"):
@@ -1452,7 +1490,7 @@ def show(result: Json) -> str:
         add("Protected", text)
     if result["improved"]:
         add("Better", f"Protected {listing(result['improved'])} improved")
-    if waiting := result["recheck"] or result["looks_worse"]:
+    if waiting := sorted({*result["recheck"], *result["looks_worse"]}):
         add("Looks worse", f"{listing(waiting)}. Not confirmed yet.")
     add("Missing", *(result["missing"] or ["Nothing"]))
     for row in result["untested_graders"]:
@@ -1996,7 +2034,8 @@ def run_plan_trial(args: argparse.Namespace) -> int:
         add("Compared", f"Within {', '.join(names)}")
     if found:
         text = f"A change of about {percent(found[0])} or more, 4 times out of 5"
-        text += f". Estimated from two periods of {found[1]} days."
+        text += f", if it helps all {trial.units} about equally."
+        text += f" Estimated from two periods of {found[1]} days."
         if found[1] < trial.days:
             text += " Older rows would make this more exact."
         add("Could detect", text)

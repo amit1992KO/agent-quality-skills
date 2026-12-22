@@ -1,6 +1,6 @@
 ---
 name: result-check
-description: Check whether a business number moved after an agent changed, and whether the agent caused it. Use to plan a fair trial of a new version before it starts, to read the results of a trial, or when someone says an agent saved money, raised sales or improved a number and asks if that's true.
+description: Use before saying, even in one line, that an AI agent or bot saved money, cut tickets, raised sales or moved any business number, before trying a new version on part of the real work, and before reading the results of a trial. Plans a fair trial, separates the agent's effect from season and luck, and says when nobody can know.
 ---
 
 # Result check
@@ -46,7 +46,7 @@ Then export past results to `quality/business.csv`, one row for each unit and da
 python3 PATH_TO_SHIP_CHECK/scripts/quality.py plan-trial
 ```
 
-This picks the groups, saves the rules, and estimates **the smallest change the trial would notice**. Give the owner that number in their own terms: "This trial would notice a drop of about 13%. You said 10% is worth having, so it could miss it."
+This picks the groups, saves the rules, and estimates **the smallest change the trial would notice**. Give the owner that number in their own terms: "This trial would notice a drop of about 13%. You said 10% is worth having, so it could miss it." If the agent will treat units very differently, such as raising some budgets and cutting others, add that the trial needs two to three times as many units.
 
 If a warning says the trial is too weak, settle it now. The honest choices are more units, a longer trial, or not running it. A larger `worthwhile` only hides the problem.
 

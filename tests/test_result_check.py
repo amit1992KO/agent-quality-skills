@@ -163,6 +163,7 @@ def test_a_random_split_after_the_start_is_refused(trial: Trial) -> None:
 def test_r5_the_smallest_change_is_stated_and_compared(q: Quality) -> None:
     _, precise = Trial(q, noise=0.02).plan()
     assert "Could detect" in precise and "Warning" not in precise
+    assert "if it helps all campaigns about equally" in " ".join(precise.split())
 
 
 def test_r5_a_trial_that_would_miss_a_worthwhile_change_warns(q: Quality) -> None:

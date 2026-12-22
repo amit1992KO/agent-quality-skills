@@ -1,6 +1,6 @@
 ---
 name: ship-check
-description: Compare two versions of an agent on the same cases and decide whether the new one is safe to ship. Use before releasing a prompt, model or tool change, when a score went up and someone asks whether it's real, when something that used to work may have broken, or to turn a test runner's export into a verdict.
+description: Use before saying whether a new version of an AI agent, prompt or model is better, safe to ship or ready to go live, even in one line, and before trusting a higher score. Compares two versions on the same cases, finds limits that broke, customers that lost and gains that are only luck, and gives a verdict. Also reads exports from test runners.
 ---
 
 # Ship check

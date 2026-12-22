@@ -1,6 +1,6 @@
 ---
 name: goal-to-checks
-description: Turn a business goal into checks, limits and test cases for an AI agent. Use when someone wants evals tied to a business result, names a goal such as cheaper leads or fewer repeat support calls, asks what to test or measure, has a complaint about an agent and no tests yet, or wants to start improving an agent.
+description: Use before writing any evals, checks or test ideas for an AI agent or bot, even a short list or a single check, when someone asks what to test or measure, names a business goal for it, or has a complaint and no tests yet. Turns the goal into checks, limits and test cases that can't be won the wrong way.
 ---
 
 # From goal to checks
@@ -61,6 +61,8 @@ Draft 10 to 20 cases in `cases.csv`. Give each a clear name and say in `why` wha
 
 - **`goal`** cases show today's agent falling short.
 - **`protect`** cases work today and must keep working. Include the ones where the new behavior would be wrong, and the ones that tempt the agent to break a limit.
+
+Label each case in `group` with the kind of customer or work it stands for, such as refunds and deliveries, with at least three cases each. Otherwise a better average can hide that one of them lost.
 
 Take them from real work where you may, with names and private details removed. Otherwise invent them and say so. Include unusual but valid cases, and one where the right answer is to wait or ask.
 

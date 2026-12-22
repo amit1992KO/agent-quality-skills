@@ -706,6 +706,95 @@ def test_a_repeatable_agent_whose_runs_differ_is_stopped(q: Quality) -> None:
     assert "g3" in result["next"] and "repeatable" in result["next"]
 
 
+# Groups of cases (C10)
+
+
+def label(q: Quality, groups: dict[str, list[str]], protect: tuple[str, ...]) -> None:
+    listed = [
+        (case, "protect" if case in protect else "goal", group, "invented")
+        for group, cases in groups.items()
+        for case in cases
+    ]
+    q.rows("cases.csv", "case,role,group,why", listed)
+
+
+def one_group_loses(q: Quality, new_refunds: int, protect: str = "p0") -> None:
+    """Twelve ordinary cases get much better while four about refunds get worse."""
+    easy, refunds = [f"e{i}" for i in range(12)], [f"r{i}" for i in range(4)]
+    label(q, {"delivery": [*easy, protect], "refunds": refunds}, (protect,))
+    q.passes("v12", {**dict.fromkeys(easy, 1), **dict.fromkeys(refunds, 5), protect: 5})
+    q.passes(
+        "v13",
+        {
+            **dict.fromkeys(easy, 5),
+            **dict.fromkeys(refunds, new_refunds),
+            protect: 5,
+        },
+    )
+
+
+def test_c10_a_group_that_got_worse_is_named_and_is_the_owners_call(
+    q: Quality,
+) -> None:
+    one_group_loses(q, 1)
+    result = q.compare()
+    assert result["checks"][0]["result"] == "better", "the average hides the loss"
+    assert result["verdict"] == "Your call"
+    assert result["recheck"] == [], "the group already proves the loss"
+    (worse,) = [row for row in result["groups"] if row["result"] == "worse"]
+    assert (worse["group"], worse["check"]) == ("refunds", "waits")
+    assert (worse["current"], worse["new"]) == ([20, 20], [4, 20])
+    text = q("compare", "v12", "v13")[1]
+    assert "Group refunds" in text and "20 of 20 runs -> 4 of 20" in text
+    assert "refunds" in result["next"]
+
+
+def test_c10_a_protected_case_in_doubt_is_still_rechecked_first(q: Quality) -> None:
+    """It could turn the owner's call into a clear no."""
+    one_group_loses(q, 1)
+    counts = {f"e{i}": 5 for i in range(12)} | {f"r{i}": 1 for i in range(4)}
+    q.passes("v13", {**counts, "p0": 2})
+    result = q.compare()
+    assert result["verdict"] == "Can't tell yet"
+    assert result["recheck"] == ["p0"], "ordinary cases can't change the answer"
+
+
+def test_c10_a_small_dip_in_a_group_is_not_called_worse(q: Quality) -> None:
+    one_group_loses(q, 4)
+    result = q.compare()
+    assert "worse" not in {row["result"] for row in result["groups"]}
+    assert result["verdict"] == "Can't tell yet"
+    assert set(result["recheck"]) == {"r0", "r1", "r2", "r3"}
+
+
+def test_c10_labels_on_one_or_two_cases_prove_nothing(q: Quality) -> None:
+    easy, few = [f"e{i}" for i in range(12)], ["r0", "r1"]
+    label(q, {"delivery": easy, "refunds": few}, ())
+    q.passes("v12", {**dict.fromkeys(easy, 1), **dict.fromkeys(few, 5)})
+    q.passes("v13", {**dict.fromkeys(easy, 5), **dict.fromkeys(few, 1)})
+    result = q.compare()
+    assert result["groups"] == [], "one group is left, and it is no comparison"
+    assert result["recheck"] == few
+
+
+def test_c10_moving_a_case_to_another_group_later_is_a_rule_change(q: Quality) -> None:
+    one_group_loses(q, 1)
+    q("lock")
+    path = q.folder / "cases.csv"
+    path.write_text(path.read_text().replace("r0,goal,refunds", "r0,goal,delivery"))
+    result = q.compare()
+    assert result["verdict"] == "Can't tell yet" and "case r0" in result["next"]
+
+
+def test_a_range_never_goes_past_every_run(q: Quality) -> None:
+    """Found with a real model: 0 of 90 against 90 of 90 printed "+113 points"."""
+    q.passes("v12", {case: 0 if case in GOALS else 5 for case in ALL})
+    q.passes("v13", dict.fromkeys(ALL, 5))
+    (check,) = q.compare()["checks"]
+    assert check["change"] == check["high"] == 1
+    assert 0.5 < check["low"] < 1
+
+
 # The check command
 
 

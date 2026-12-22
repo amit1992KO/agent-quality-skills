@@ -47,6 +47,23 @@ def test_c5_a_broken_ordinary_case_goes_to_the_owner() -> None:
     assert found["Your call"] >= 0.9 and found.get("Don't ship", 0) <= 0.05
 
 
+GROUPS = ["delivery"] * 12 + ["orders"] * 10 + ["refunds"] * 8
+
+
+def test_c10_a_group_that_loses_is_never_hidden_by_the_average() -> None:
+    current = Agent([0.5] * 22 + [0.85] * 8)
+    new = Agent([0.95] * 22 + [0.4] * 8)
+    found = verdicts(World(30, current, new, GROUPS), 200)
+    assert found["Your call"] >= 0.98
+
+
+def test_c10_labels_rarely_raise_a_false_alarm() -> None:
+    current = Agent([0.55] * 22 + [0.8] * 8)
+    new = Agent([0.9] * 22 + [0.8] * 8)
+    found = verdicts(World(30, current, new, GROUPS), 200)
+    assert found["Safe to trial"] >= 0.95
+
+
 def test_l1_a_limit_broken_in_one_run_of_twenty_is_caught() -> None:
     found = verdicts(World(GOALS, Agent(SOME), Agent(MORE, breaks=0.05)), 200)
     assert found["Don't ship"] >= 0.95

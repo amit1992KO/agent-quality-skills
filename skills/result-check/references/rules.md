@@ -60,6 +60,8 @@ Finding a real effect is the hard part. With 48 units that wander about 12% from
 
 That's why `plan-trial` states the smallest change it would notice. The estimate comes from two past periods, so treat it as rough: a change of the stated size was found in 65% to 76% of simulated trials, against a target of 80%.
 
+**Uneven help is harder to see.** An agent that raises some budgets and cuts others doesn't help every campaign by the same share, and past data can't show that before the trial. When the effect differed a lot between units, a change of the stated size was found in only 31% to 61%. The agent still never got false credit more than 2% of the time. If your agent treats units differently, plan for two to three times as many.
+
 ## What it can't tell you
 
 - **Whether the groups affected each other.** If campaigns share a budget or customers talk, the "without" group isn't really without. Choose a larger unit.

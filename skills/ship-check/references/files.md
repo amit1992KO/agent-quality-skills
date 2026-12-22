@@ -80,7 +80,7 @@ cap-reached,protect,limits,Works today and must keep working
 ```
 
 - `role` is `goal` for a case the change should improve, or `protect` for one that works today and must keep working.
-- `group` is any label that helps you read the results, such as easy and hard.
+- `group` is the kind of work or customer, such as refunds or deliveries. With labels, a group that got worse is named even when the average went up. Give each group at least three cases, and leave it empty if the cases are all alike.
 - An optional `checks` column names the checks that fit a case. Blank means all of them. Limits always apply.
 
 ## runs/&lt;version&gt;.csv

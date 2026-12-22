@@ -45,6 +45,19 @@ def test_a_large_effect_is_usually_found() -> None:
     assert ever_credited(World(units=96, effect=0.7), 200) >= 0.9
 
 
+def test_r5_uneven_help_is_missed_more_often_and_never_credited_wrongly() -> None:
+    """An agent that raises some budgets and cuts others. The plan can't foresee it."""
+    even, uneven = (
+        share(
+            trials(World(effect=0.7, uneven=u), 200, seed=1000),
+            lambda t: credited(t[2]),
+        )
+        for u in (0.0, 0.6)
+    )
+    assert uneven <= even - 0.2
+    assert ever_credited(World(uneven=0.6), 300) <= 0.05
+
+
 def test_r5_a_change_of_the_stated_size_is_found_about_four_times_in_five() -> None:
     """The size is estimated from history alone, before anything is tried."""
     sizes = sorted(p[0]["detectable"] for p in trials(World(), 100))

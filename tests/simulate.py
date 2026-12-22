@@ -41,6 +41,7 @@ class World:
     goal_cases: int
     current: Agent
     new: Agent
+    groups: Sequence[str] = ()  # one label per case, if the cases are labeled
 
 
 def one_comparison(world: World, seed: int) -> tuple[str, int]:
@@ -63,7 +64,11 @@ def one_comparison(world: World, seed: int) -> tuple[str, int]:
         (folder / "runs").mkdir()
         (folder / "goal.toml").write_text(GOAL)
         roles = ["goal"] * world.goal_cases + ["protect"] * (total - world.goal_cases)
-        listed = "".join(f"c{i},{role},,\n" for i, role in enumerate(roles))
+        labels = world.groups or [""] * total
+        listed = "".join(
+            f"c{i},{role},{label},\n"
+            for i, (role, label) in enumerate(zip(roles, labels, strict=True))
+        )
         (folder / "cases.csv").write_text("case,role,group,why\n" + listed)
 
         def save(name: str, text: str) -> None:
