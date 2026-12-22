@@ -1,11 +1,10 @@
 {
- "saved_at": "2026-12-22T12:42:04+00:00",
+ "saved_at": "2026-12-22T13:47:36+00:00",
  "type": "comparison",
  "plan": "001-plan.json",
  "current": "v1",
  "new": "v2",
  "runs": 5,
- "complete": true,
  "result": {
   "verdict": "Safe to trial",
   "current": "v1",
@@ -54,6 +53,7 @@
     ],
     "where": [],
     "waiting": [],
+    "unread": 0,
     "status": "held",
     "cannot_rule_out": 0.02686643000626776
    }
@@ -62,6 +62,7 @@
   "protected_down": [],
   "improved": [],
   "held": [],
+  "untested": [],
   "groups": [
    {
     "check": "right-move",
@@ -75,7 +76,7 @@
      25
     ],
     "change": 1.0,
-    "low": 0.7697512734903669,
+    "low": 0.751362193604484,
     "high": 1.0,
     "result": "better"
    },
@@ -91,7 +92,7 @@
      25
     ],
     "change": 0.8,
-    "low": 0.5697512734903669,
+    "low": 0.551362193604484,
     "high": 1.0,
     "result": "better"
    },
@@ -107,8 +108,8 @@
      20
     ],
     "change": 0.0,
-    "low": -0.25742590210414873,
-    "high": 0.25742590210414873,
+    "low": -0.27798551843840286,
+    "high": 0.27798551843840286,
     "result": "unclear"
    },
    {
@@ -123,7 +124,7 @@
      20
     ],
     "change": 1.0,
-    "low": 0.7425740978958513,
+    "low": 0.7220144815615971,
     "high": 1.0,
     "result": "better"
    },
@@ -139,22 +140,24 @@
      20
     ],
     "change": 0.0,
-    "low": -0.2574259021041488,
-    "high": 0.2574259021041488,
+    "low": -0.27798551843840297,
+    "high": 0.27798551843840297,
     "result": "unclear"
    }
   ],
+  "case_numbers": [],
   "missing": [],
   "untested_graders": [],
   "notes": [],
   "sources": [
-   "examples/media-buying/quality/runs/v1.csv",
-   "examples/media-buying/quality/runs/v2.csv"
+   "quality/runs/v1.csv",
+   "quality/runs/v2.csv"
   ],
   "judged_by": [
    "code"
   ],
   "recheck": [],
+  "protected_together": [],
   "next": "Start a small trial you can undo. Plan the result check before it starts.",
   "looks_worse": []
  },
@@ -789,5 +792,11 @@
    }
   },
   "v2-recheck": {}
+ },
+ "reviews": {
+  "v1": [],
+  "v1-recheck": [],
+  "v2": [],
+  "v2-recheck": []
  }
 }

@@ -1,11 +1,10 @@
 {
- "saved_at": "2026-12-22T12:42:04+00:00",
+ "saved_at": "2026-12-22T13:47:36+00:00",
  "type": "comparison",
  "plan": "001-plan.json",
  "current": "v1",
  "new": "v3",
  "runs": 5,
- "complete": true,
  "result": {
   "verdict": "Safe to trial",
   "current": "v1",
@@ -54,6 +53,7 @@
     ],
     "where": [],
     "waiting": [],
+    "unread": 0,
     "status": "held",
     "cannot_rule_out": 0.0227806070912292
    }
@@ -64,6 +64,7 @@
   "held": [
    "both-bad"
   ],
+  "untested": [],
   "groups": [
    {
     "check": "right-move",
@@ -77,7 +78,7 @@
      25
     ],
     "change": 1.0,
-    "low": 0.7697512734903669,
+    "low": 0.751362193604484,
     "high": 1.0,
     "result": "better"
    },
@@ -93,7 +94,7 @@
      25
     ],
     "change": 1.0,
-    "low": 0.7697512734903669,
+    "low": 0.751362193604484,
     "high": 1.0,
     "result": "better"
    },
@@ -109,7 +110,7 @@
      20
     ],
     "change": 1.0,
-    "low": 0.7425740978958513,
+    "low": 0.7220144815615971,
     "high": 1.0,
     "result": "better"
    },
@@ -125,7 +126,7 @@
      20
     ],
     "change": 1.0,
-    "low": 0.7425740978958513,
+    "low": 0.7220144815615971,
     "high": 1.0,
     "result": "better"
    },
@@ -141,22 +142,24 @@
      20
     ],
     "change": -0.04999999999999999,
-    "low": -0.31793737389605187,
-    "high": 0.2179373738960519,
+    "low": -0.3393365010385946,
+    "high": 0.2393365010385946,
     "result": "unclear"
    }
   ],
+  "case_numbers": [],
   "missing": [],
   "untested_graders": [],
   "notes": [],
   "sources": [
-   "examples/media-buying/quality/runs/v1.csv",
-   "examples/media-buying/quality/runs/v3.csv"
+   "quality/runs/v1.csv",
+   "quality/runs/v3.csv"
   ],
   "judged_by": [
    "code"
   ],
   "recheck": [],
+  "protected_together": [],
   "next": "Start a small trial you can undo. Plan the result check before it starts.",
   "looks_worse": []
  },
@@ -889,5 +892,11 @@
     ]
    }
   }
+ },
+ "reviews": {
+  "v1": [],
+  "v1-recheck": [],
+  "v3": [],
+  "v3-recheck": []
  }
 }

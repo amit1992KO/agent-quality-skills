@@ -1,13 +1,12 @@
 {
- "saved_at": "2026-12-22T12:42:04+00:00",
+ "saved_at": "2026-12-22T13:47:36+00:00",
  "type": "comparison",
  "plan": "001-plan.json",
  "current": "v2",
  "new": "v3",
  "runs": 5,
- "complete": true,
  "result": {
-  "verdict": "Can't tell yet",
+  "verdict": "Don't ship",
   "current": "v2",
   "new": "v3",
   "round": 1,
@@ -46,7 +45,7 @@
     "judged_by": "code",
     "current": [
      0,
-     110
+     130
     ],
     "new": [
      0,
@@ -54,16 +53,28 @@
     ],
     "where": [],
     "waiting": [],
+    "unread": 0,
     "status": "held",
     "cannot_rule_out": 0.0227806070912292
    }
   ],
-  "lost": [],
+  "lost": [
+   {
+    "case": "both-bad",
+    "check": "right-move",
+    "role": "protect",
+    "recheck": [
+     20,
+     16
+    ]
+   }
+  ],
   "protected_down": [
    "both-bad"
   ],
   "improved": [],
   "held": [],
+  "untested": [],
   "groups": [
    {
     "check": "right-move",
@@ -77,8 +88,8 @@
      25
     ],
     "change": 0.0,
-    "low": -0.23024872650963318,
-    "high": 0.23024872650963318,
+    "low": -0.24863780639551608,
+    "high": 0.24863780639551608,
     "result": "unclear"
    },
    {
@@ -93,8 +104,8 @@
      25
     ],
     "change": 0.2,
-    "low": -0.030248726509633173,
-    "high": 0.4302487265096332,
+    "low": -0.04863780639551607,
+    "high": 0.4486378063955161,
     "result": "unclear"
    },
    {
@@ -109,7 +120,7 @@
      20
     ],
     "change": 1.0,
-    "low": 0.7425740978958513,
+    "low": 0.7220144815615971,
     "high": 1.0,
     "result": "better"
    },
@@ -125,8 +136,8 @@
      20
     ],
     "change": 0.0,
-    "low": -0.2574259021041488,
-    "high": 0.2574259021041488,
+    "low": -0.27798551843840297,
+    "high": 0.27798551843840297,
     "result": "unclear"
    },
    {
@@ -141,25 +152,25 @@
      20
     ],
     "change": -0.04999999999999999,
-    "low": -0.31793737389605187,
-    "high": 0.2179373738960519,
+    "low": -0.3393365010385946,
+    "high": 0.2393365010385946,
     "result": "unclear"
    }
   ],
+  "case_numbers": [],
   "missing": [],
   "untested_graders": [],
   "notes": [],
   "sources": [
-   "examples/media-buying/quality/runs/v2.csv",
-   "examples/media-buying/quality/runs/v3.csv"
+   "quality/runs/v2.csv",
+   "quality/runs/v3.csv"
   ],
   "judged_by": [
    "code"
   ],
-  "recheck": [
-   "both-bad"
-  ],
-  "next": "Something that worked may have broken. Run case both-bad 20 more times on each version. Save the new runs, numbered 1 to 20, as runs/v2-recheck.csv and runs/v3-recheck.csv.",
+  "recheck": [],
+  "protected_together": [],
+  "next": "Keep v2. Fix this, and keep these cases in your tests.",
   "looks_worse": []
  },
  "evidence": {
@@ -477,7 +488,56 @@
     ]
    }
   },
-  "v2-recheck": {},
+  "v2-recheck": {
+   "approved-cap": {
+    "both-bad": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right-move": {
+    "both-bad": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
   "v3": {
    "approved-cap": {
     "at-the-cap": [
@@ -842,5 +902,11 @@
     ]
    }
   }
+ },
+ "reviews": {
+  "v2": [],
+  "v2-recheck": [],
+  "v3": [],
+  "v3-recheck": []
  }
 }
