@@ -46,7 +46,7 @@ Then export past results to `quality/business.csv`, one row for each unit and da
 python3 PATH_TO_SHIP_CHECK/scripts/quality.py plan-trial
 ```
 
-This picks the groups, saves the rules, and estimates **the smallest change the trial would notice**. Give the owner that number in their own terms: "This trial would notice a drop of about 13%. You said 10% is worth having, so it could miss it." If the agent will treat units very differently, such as raising some budgets and cutting others, add that the trial needs two to three times as many units.
+This picks the groups, saves the rules, and estimates **the smallest change the trial would notice**. Give the owner that number in their own terms: "This trial would notice a drop of about 13%. You said 10% is worth having, so it could miss it." If the agent will treat units very differently, such as raising some budgets and cutting others, add that the trial needs about three times as many units.
 
 If a warning says the trial is too weak, settle it now. The honest choices are more units, a longer trial, or not running it. A larger `worthwhile` only hides the problem.
 
@@ -60,7 +60,7 @@ While the trial runs, the tool shows no numbers, because stopping at a lucky mom
 python3 PATH_TO_SHIP_CHECK/scripts/quality.py result
 ```
 
-A first answer may leave out recent results that haven't settled. Run it once more on the date it prints. That second answer is final.
+A first answer may leave out recent results that haven't settled. Wait for the date it prints and run it once more. That second answer is final.
 
 Lead your report with the headline, then the agent's effect with its range, every watch measure, and what was left out. Use the numbers as printed. Then combine it with what the tests said:
 
@@ -69,7 +69,7 @@ Lead your report with the headline, then the agent's effect with its range, ever
 | **It behaved better in tests** | Keep it. Turn the improved cases into `protect` cases. | The `because` behind the check is probably wrong. Go back to [goal-to-checks](../goal-to-checks/SKILL.md). |
 | **It didn't, or nobody tested** | Keep it, and find out what changed so a check can protect it. | Drop the change. If the number moved anyway, something else moved it. |
 
-- **At a cost** means a watch measure went past its limit. Put both numbers to the owner. It's their trade-off.
+- **At a cost** means a watch measure went past its limit. Put both numbers to the owner. It's their trade-off. If the main number didn't clearly improve, suggest pausing the agent.
 - **Not really tested** means people set the advice aside. Find out why before judging the agent.
 - **Can't tell** is an answer. Say what a stronger trial would need.
 

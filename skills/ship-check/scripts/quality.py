@@ -26,13 +26,14 @@ import math
 import re
 import textwrap
 import tomllib
+from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from statistics import NormalDist, fmean, variance
+from statistics import NormalDist, fmean, median_low, variance
 from typing import Any
 
 Json = dict[str, Any]
@@ -48,16 +49,14 @@ ROLES = ("goal", "protect")
 RUNS = 5  # runs of every case in one round
 ROUNDS = 3
 RECHECK = 20  # fresh runs of a case that got worse
+MOST_RUNS = 1000  # a higher run number is a timestamp or a typing error
 GROUP = 3  # cases in a group. With fewer, one odd case would speak for the group.
 # The chance of a lucky gain in one round. In simulations, an unchanged agent then
 # looks better in about 2% of comparisons, even after three rounds.
 LUCK = 0.0082
-# The chance of a false alarm that some group got worse. It is higher than LUCK because
-# asking the owner once too often costs less than missing a group that lost.
+# The chance of a false alarm that some case or some group got worse. It is higher than
+# LUCK because one question too many costs less than missing a loss.
 HARM = 0.05
-# A stable case is right 80% of the time or more. These bars keep the chance that any
-# stable case is called lost under 5%: (case and check pairs, fewer passes needed).
-RECHECK_BARS = ((6, 6), (18, 7), (63, 8), (248, 9), (math.inf, 10))
 
 
 class FileProblem(Exception):
@@ -207,6 +206,7 @@ def table(
     text: str, path: Path, columns: Sequence[str], problems: Problems
 ) -> Iterator[tuple[int, dict[str, str]]]:
     """Yield the row number a spreadsheet shows, and the values by column."""
+    csv.field_size_limit(2**31 - 1)  # an extra column may hold a whole transcript
     reader = csv.reader(io.StringIO(text, newline=""))
     header = [name.strip() for name in next(reader, [])]
     if absent := [name for name in columns if name not in header]:
@@ -389,7 +389,11 @@ def parse_goal(text: str, path: Path, problems: Problems) -> Goal:
         ("limit", LIMIT_KEYS, ("id", "says", "judged_by")),
     ):
         listed = raw.get(name, [])
-        for number, entry in enumerate(listed if isinstance(listed, list) else [], 1):
+        if not isinstance(listed, list):
+            fix = f"Write [[{name}]] with two brackets on each side."
+            problems.add(str(path), f"[{name}] would be ignored.", fix)
+            listed = [listed]
+        for number, entry in enumerate(listed, 1):
             label = entry.get("id", number) if isinstance(entry, dict) else number
             where = f"{path}, {name} {label}"
             clean = read_entry(where, entry, keys, required, problems)
@@ -397,6 +401,13 @@ def parse_goal(text: str, path: Path, problems: Problems) -> Goal:
                 problems.add(where, "this id is used twice.", "Give each its own id.")
             if clean.get("kind") == "number" and "better" not in clean:
                 problems.add(where, "better is missing.", 'Add better = "lower".')
+            if (clean.get("kind"), clean.get("judged_by")) == ("number", "ai"):
+                problems.add(
+                    where,
+                    "an AI's number can't be tested against a person's labels.",
+                    'Ask it a yes-or-no question with kind = "pass-fail", or let code '
+                    "or a person give the number.",
+                )
             if {"id", "says", "judged_by"} <= clean.keys():
                 seen.add(clean["id"])
                 groups[name].append(Check(**clean))
@@ -489,7 +500,7 @@ def read_runs(
     goal: Goal,
     cases: Cases,
     problems: Problems,
-    last: float = math.inf,
+    last: int = MOST_RUNS,
 ) -> Runs:
     path = folder / "runs" / f"{name}.csv"
     saved = sorted(p.stem for p in (folder / "runs").glob("*.csv"))
@@ -513,7 +524,7 @@ def read_runs(
         if not 1 <= run <= last:
             what = f"'{row['run']}' isn't a run number."
             fix = "Number the runs of each case 1, 2, 3 and so on."
-            if run:
+            if run and last == RECHECK:
                 what, fix = f"run {run} is too many.", f"A recheck uses 1 to {last}."
             problems.add(f"{where}, column run", what, fix)
         if case not in cases or check is None or not 1 <= run <= last:
@@ -693,12 +704,26 @@ REVIEWS = ("version", "case", "run", "check", "value", "by", "why")
 GRADERS = ("check", "example", "person", "grader")
 
 
+@dataclass(frozen=True)
+class Review:
+    """What a person decided about one run that an AI grader judged."""
+
+    value: float
+    by: str
+    why: str
+    where: str = field(compare=False)
+
+
+Reviews = Mapping[tuple[str, str, str, int], Review]  # version, case, limit and run
+
+
 def read_reviews(
     folder: Path, goal: Goal, runs: Mapping[str, Runs], problems: Problems
-) -> dict[tuple[str, str, str, int], float]:
+) -> Reviews:
     """Read where a person confirmed (0) or cleared (1) an AI grader's answer."""
     path, judged = folder / "reviews.csv", goal.judged
-    answers: dict[tuple[str, str, str, int], float] = {}
+    limits = {limit.id for limit in goal.limits}
+    answers: dict[tuple[str, str, str, int], Review] = {}
     for number, row in optional_table(path, REVIEWS, problems):
         if row["version"] not in runs:
             continue  # an answer about another version
@@ -714,6 +739,14 @@ def read_reviews(
                 f"'{row['check']}' {judge}.",
                 "Reviews only settle what an AI grader decided.",
             )
+        elif check.id not in limits:
+            # Correcting only one version's failures would look like a gain.
+            problems.add(
+                f"{where}, column check",
+                f"'{check.id}' is a check, and reviews only settle limits.",
+                "Remove this row. If the grader is often wrong, improve it and test it "
+                "again, or have a person judge every run of both versions.",
+            )
         elif run not in runs[row["version"]].of(row["case"], check.id):
             problems.add(
                 where,
@@ -727,16 +760,39 @@ def read_reviews(
                 "Write 0 to confirm the problem or 1 to clear it, "
                 "and who decided in the by column.",
             )
+        elif (
+            row["value"] == "1"
+            and runs[row["version"]].of(row["case"], check.id)[run] == 1
+        ):
+            fix = "Remove this row."
+            if f"{row['version']}-recheck" in runs:
+                fix += f" For a recheck run, the version is {row['version']}-recheck."
+            what = f"{row['version']}, case {row['case']}, run {run} already passes."
+            problems.add(where, what, fix)
         elif (key := (row["version"], row["case"], check.id, run)) in answers:
             problems.add(where, "answers the same run twice.", "Remove one.")
         else:
-            answers[key] = float(row["value"])
+            why = row.get("why", "")
+            answers[key] = Review(float(row["value"]), row["by"], why, where)
     return answers
 
 
-def apply_reviews(
-    goal: Goal, runs: Runs, answers: Mapping[tuple[str, str, str, int], float]
-) -> Runs:
+def outdated_reviews(
+    records: Iterable[Json], parts: Mapping[str, Runs], answers: Reviews
+) -> Iterator[Review]:
+    """Find answers that were already there before the results they judge changed."""
+    for record in records:
+        for name, saved in record.get("reviews", {}).items():
+            if name in parts and replaced_results(
+                record["evidence"].get(name, {}), parts[name].evidence()
+            ):
+                for case, check, run, value, by, why in saved:
+                    found = answers.get((name, case, check, run))
+                    if found and found == Review(value, by, why, ""):
+                        yield found
+
+
+def apply_reviews(goal: Goal, runs: Runs, answers: Reviews) -> Runs:
     judged = goal.judged
     values = {key: dict(seen) for key, seen in runs.values.items()}
     waiting = set()
@@ -746,7 +802,7 @@ def apply_reviews(
         for run, value in seen.items():
             answer = answers.get((runs.name, case, check, run))
             if answer is not None:
-                seen[run] = answer
+                seen[run] = answer.value
             elif value == 0:
                 waiting.add((case, check, run))
     return replace(runs, values=values, unreviewed=frozenset(waiting))
@@ -807,11 +863,16 @@ class Decisions:
         self.records: list[tuple[str, Json]] = []
         for path in sorted(self.folder.glob("[0-9]*.json")):
             try:
-                self.records.append((path.name, json.loads(path.read_text("utf-8"))))
+                record = json.loads(path.read_text("utf-8"))
             except (OSError, ValueError):
                 raise FileProblem(
                     f"{path}: can't be read. Restore it from version control."
                 ) from None
+            if not isinstance(record, dict) or "type" not in record:
+                raise FileProblem(
+                    f"{path}: wasn't saved by this tool. Move it to another folder."
+                )
+            self.records.append((path.name, record))
 
     def add(self, name: str, record: Json) -> str:
         numbers = [int(re.match(r"\d+", file)[0]) for file, _ in self.records]  # type: ignore[index]
@@ -899,6 +960,10 @@ def replaced_results(before: Json, now: Json) -> bool:
 # Working out the evidence
 
 
+def count(number: int, word: str) -> str:
+    return f"{number} {word}{'' if number == 1 else 's'}"
+
+
 def span(first: int, last: int) -> str:
     return f"run {first}" if first == last else f"runs {first} to {last}"
 
@@ -948,9 +1013,34 @@ def cannot_rule_out(tests: int) -> float:
 
 def chance_of_fewer(old: Sequence[int], new: Sequence[int]) -> float:
     """Return the chance of a drop this large if nothing changed (exact test)."""
+    return sum(pass_chances(old, new)[: new[0] + 1])
+
+
+def pass_chances(old: Sequence[int], new: Sequence[int]) -> list[float]:
+    """Return the chance that the new version gets 0, 1, 2 ... of all these passes."""
     (a, n), (b, m) = old, new
     ways = math.comb(n + m, a + b)
-    return sum(math.comb(m, i) * math.comb(n, a + b - i) for i in range(b + 1)) / ways
+    return [
+        math.comb(m, i) * math.comb(n, a + b - i) / ways if i <= a + b else 0.0
+        for i in range(m + 1)
+    ]
+
+
+def chance_of_worse(pairs: Sequence[tuple[list[float], list[float]]]) -> float:
+    """Do the same for several cases together, each compared only with itself.
+
+    An exact total counts half, or few runs would make the test too cautious.
+    """
+    ways, passes = [1.0], 0
+    for old, new in pairs:
+        passes += int(sum(new))
+        one = pass_chances((int(sum(old)), len(old)), (int(sum(new)), len(new)))
+        both = [0.0] * (len(ways) + len(one) - 1)
+        for i, x in enumerate(ways):
+            for j, y in enumerate(one):
+                both[i + j] += x * y
+        ways = both
+    return sum(ways[:passes]) + ways[passes] / 2
 
 
 def change_in_passes(
@@ -970,16 +1060,27 @@ def change_in_passes(
 def change_in_number(
     pairs: Sequence[tuple[list[float], list[float]]], z: float
 ) -> tuple[float, float, float]:
-    """Return the relative change in the average, with its range."""
+    """Return the relative change in the average, with its range.
+
+    The old version's spread counts in full. Scaling it by the change would make a few
+    costly runs before look like a certain saving after.
+    """
     old, new = (fmean(fmean(pair[side]) for pair in pairs) for side in (0, 1))
     if old <= 0:
         raise ValueError
-    spread = [
-        sum(variance(p[side]) / len(p[side]) for p in pairs if len(p[side]) > 1)
-        for side in (0, 1)
-    ]
     ratio = new / old
-    margin = z * math.sqrt(spread[1] + ratio**2 * spread[0]) / len(pairs) / old
+    parts = [
+        (weight * variance(values) / len(values), len(values))
+        for pair in pairs
+        for values, weight in zip(pair, (max(1.0, ratio**2), 1.0), strict=True)
+        if len(values) > 1
+    ]
+    margin = 0.0
+    if z and parts:
+        # Few runs say little about their own spread, so the range gets wider.
+        free = min(freedom(parts), 200)
+        reached = reach(2 * NormalDist().cdf(z) - 1, free)
+        margin = reached * math.sqrt(sum(s for s, _ in parts)) / len(pairs) / old
     return ratio - 1, ratio - 1 - margin, ratio - 1 + margin
 
 
@@ -1039,31 +1140,100 @@ def judge_check(
         if check.kind == "number" and (found := pairs("protect")):
             row["protected"] = measure(check, found, z)
     except ValueError:
-        raise FileProblem(
+        row["problem"] = (
             f"goal.toml, check {check.id}: the average in {old.name} isn't above 0, so "
             "a change has no percentage. Use a pass-fail check, such as 'under 5'."
-        ) from None
+        )
     return row
+
+
+def judge_case_numbers(
+    goal: Goal, cases: Cases, old: Version, new: Version
+) -> list[Json]:
+    """Name cases whose number got clearly worse, because one big case can hide them."""
+    pairs = [
+        (check, case, (old.main.known(case, check.id), new.main.known(case, check.id)))
+        for check in goal.checks
+        for case, about in cases.items()
+        if check.kind == "number" and check.id in applies(goal, about)
+    ]
+    z = 0.0 if goal.repeatable else NormalDist().inv_cdf(1 - HARM / max(1, len(pairs)))
+    rows = []
+    for check, case, pair in pairs:
+        with suppress(ValueError):  # an average of 0 has no percentage
+            if all(pair):
+                row = measure(check, [pair], z)
+                if row["result"] == "worse" and abs(row["change"]) >= check.worthwhile:
+                    named = {"check": check.id, "case": case, "role": cases[case].role}
+                    rows.append(named | row)
+    return sorted(rows, key=lambda row: -abs(row["change"]))
+
+
+def judge_protected_together(
+    goal: Goal, cases: Cases, old: Version, new: Version
+) -> list[Json]:
+    """Notice protected cases that each slip a little, which no single case proves."""
+    found = []
+    for check in goal.checks:
+        named = [
+            case
+            for case, about in cases.items()
+            if about.role == "protect" and check.id in applies(goal, about)
+        ]
+        pairs = [
+            (
+                old.main.known(case, check.id) + old.recheck.known(case, check.id),
+                new.main.known(case, check.id) + new.recheck.known(case, check.id),
+            )
+            for case in named
+        ]
+        pairs = [(a, b) for a, b in pairs if a and b]
+        fell = sum(fmean(b) < fmean(a) for a, b in pairs)
+        if check.kind == "pass-fail" and fell > 1:
+            bar = HARM / ROUNDS / len(goal.checks)
+            if chance_of_worse(pairs) <= bar:
+                found.append(
+                    {"check": check.id, "fell": fell} | measure(check, pairs, 0)
+                )
+    return found
+
+
+def small_labels(cases: Cases) -> str:
+    """Name labels on too few cases. Two spellings of one label show up here too."""
+    counts = Counter(case.group for case in cases.values() if case.group)
+    few = [f"{name} ({count(n, 'case')})" for name, n in counts.items() if n < GROUP]
+    return f"{', '.join(few[:5])}" + (f" and {len(few) - 5} more" * (len(few) > 5))
 
 
 def judge_groups(goal: Goal, cases: Cases, old: Version, new: Version) -> list[Json]:
     """Judge each check within each group, so an average can't hide who lost."""
     found: dict[tuple[str, str], list[tuple[list[float], list[float]]]] = {}
+    tested: Counter[str] = Counter()
     for case, about in cases.items():
         for check in goal.checks:
             pair = old.main.known(case, check.id), new.main.known(case, check.id)
-            if about.group and check.id in applies(goal, about) and all(pair):
-                found.setdefault((check.id, about.group), []).append(pair)
+            if check.id in applies(goal, about) and all(pair):
+                tested[check.id] += 1
+                if about.group:
+                    found.setdefault((check.id, about.group), []).append(pair)
     checks = {check.id: check for check in goal.checks}
-    large = {key: pairs for key, pairs in found.items() if len(pairs) >= GROUP}
-    several = [key for key in large if sum(key[0] == other[0] for other in large) > 1]
-    z = NormalDist().inv_cdf(1 - HARM / max(1, len(several)))
+    # A label on every case says nothing the average doesn't say.
+    parts = {
+        key: pairs
+        for key, pairs in found.items()
+        if GROUP <= len(pairs) < tested[key[0]]
+    }
+    bar = HARM / max(1, len(parts))
+    z = 0.0 if goal.repeatable else NormalDist().inv_cdf(1 - bar)
     rows = []
-    for name, group in several:
+    for (name, group), pairs in parts.items():
         with suppress(ValueError):  # an average of 0 has no percentage
-            row = measure(
-                checks[name], large[name, group], 0.0 if goal.repeatable else z
-            )
+            row = measure(checks[name], pairs, z)
+            if checks[name].kind == "pass-fail" and not goal.repeatable:
+                # A range is too rough for a few cases, so luck is counted exactly.
+                lost = chance_of_worse(pairs) <= bar
+                if lost or row["result"] == "worse":
+                    row["result"] = "worse" if lost else "unclear"
             rows.append({"check": name, "group": group} | row)
     return rows
 
@@ -1071,29 +1241,40 @@ def judge_groups(goal: Goal, cases: Cases, old: Version, new: Version) -> list[J
 def judge_limit(
     limit: Check, goal: Goal, cases: Cases, old: Version, new: Version, luck: float
 ) -> Json:
-    totals: list[list[int]] = []
-    where: list[str] = []
-    waiting: list[str] = []
-    for version in (old, new):
-        where, waiting, judged = [], [], 0
-        for runs, label in ((version.main, "run"), (version.recheck, "recheck run")):
-            for case in cases:
+    # Old fresh runs may be from another comparison. They count if both versions have
+    # them, or an old problem nobody looked for in the new version would seem fixed.
+    both = {c for c in cases if all(v.recheck.known(c, limit.id) for v in (old, new))}
+
+    def breaks(version: Version, again: Iterable[str]) -> tuple[list, list, int]:
+        where: list[str] = []
+        waiting: list[str] = []
+        judged = 0
+        for runs, label, listed in (
+            (version.main, "run", cases),
+            (version.recheck, "recheck run", again),
+        ):
+            for case in listed:
                 for run, value in sorted(runs.of(case, limit.id).items()):
                     judged += value is not None
                     if value == 0:
                         where.append(f"case {case}, {label} {run}")
                         if (case, limit.id, run) in runs.unreviewed:
                             waiting.append(where[-1])
-        totals.append([len(where), judged])
-    (a, n), (b, m) = totals
+        return where, waiting, judged
+
+    before, unread, n = breaks(old, [case for case in cases if case in both])
+    where, waiting, m = breaks(new, cases)
+    # A flag nobody read isn't a violation, so it can't excuse the new version.
+    a, b = len(before) - len(unread), len(where)
     row: Json = {
         "id": limit.id,
         "says": limit.says,
         "judged_by": limit.judged_by,
-        "current": totals[0],
-        "new": totals[1],
+        "current": [a, n],
+        "new": [b, m],
         "where": where,
         "waiting": waiting,
+        "unread": len(unread),
     }
     if not m:
         return row | {"status": "unknown"}
@@ -1101,7 +1282,7 @@ def judge_limit(
         if len(waiting) == b:
             return row | {"status": "flagged"}
         return row | {"status": "less" if n and a / n > b / m else "broken"}
-    fixed = a > 0 and (goal.repeatable or chance_of_fewer(*totals) <= luck)
+    fixed = a > 0 and (goal.repeatable or chance_of_fewer((a, n), (b, m)) <= luck)
     # Repeating a repeatable agent adds nothing, so only its cases count.
     tests = len(cases) if goal.repeatable else m
     return row | {
@@ -1119,9 +1300,25 @@ def judge_cases(goal: Goal, cases: Cases, old: Version, new: Version) -> Json:
         for check in applies(goal, about)
         if check in checks
     ]
-    bar = next(needed for most, needed in RECHECK_BARS if len(pairs) <= most)
+    again = {
+        case
+        for case in cases
+        if all(
+            len(v.recheck.known(case, check)) == RECHECK
+            for v in (old, new)
+            for check in applies(goal, cases[case])
+        )
+    }
+
+    def dropped(case: str, check: str) -> bool:
+        a, b = old.main.known(case, check), new.main.known(case, check)
+        return bool(a and b) and fmean(b) < fmean(a)
+
+    # More cases to run again means more chances of a false alarm.
+    chances = sum(case in again or dropped(case, check) for case, check in pairs)
     lost: list[Json] = []
     improved, held, waiting = [], [], []
+    gaps: dict[str, list[str]] = {}
     for case, check in pairs:
         a, b = old.main.known(case, check), new.main.known(case, check)
         if not a or not b:
@@ -1132,34 +1329,56 @@ def judge_cases(goal: Goal, cases: Cases, old: Version, new: Version) -> Json:
         if fmean(b) > fmean(a) and role == "protect":
             if goal.repeatable or chance_of_fewer(*fails) <= 0.05:
                 improved.append(case)
-        elif fmean(b) < fmean(a):
+        elif dropped(case, check):
             if goal.repeatable:
                 lost.append(row | {"recheck": None})
-                continue
-            fresh = [
-                v.recheck
-                for v in (old, new)
-                if all(
-                    len(v.recheck.known(case, c)) == RECHECK
-                    for c in applies(goal, cases[case])
-                )
-            ]
-            if len(fresh) < 2:
+            elif case not in again:
                 waiting.append(case)
-                continue
-            passes = [int(sum(runs.known(case, check))) for runs in fresh]
-            if passes[0] - passes[1] >= bar:
-                lost.append(row | {"recheck": passes})
+                gaps[case] = missing_fresh_runs(goal, cases, case, (old, new))
             else:
-                held.append(case)
+                fresh = [v.recheck.known(case, check) for v in (old, new)]
+                if chance_of_worse([(fresh[0], fresh[1])]) <= HARM / chances:
+                    lost.append(row | {"recheck": [int(sum(runs)) for runs in fresh]})
+                else:
+                    held.append(case)
     down = {*waiting, *(row["case"] for row in lost)}
+    untested = [
+        case
+        for case, about in cases.items()
+        if about.role == "protect"
+        and not all(
+            version.main.known(case, check)
+            for version in (old, new)
+            for check in applies(goal, about)
+        )
+    ]
     return {
         "lost": lost,
         "protected_down": sorted(c for c in down if cases[c].role == "protect"),
         "improved": sorted(set(improved)),
         "held": sorted(set(held) - set(waiting) - {row["case"] for row in lost}),
         "waiting": sorted(set(waiting)),
+        "gaps": gaps,
+        "untested": untested,
     }
+
+
+def missing_fresh_runs(
+    goal: Goal, cases: Cases, case: str, versions: Iterable[Version]
+) -> list[str]:
+    """Say what a recheck file still lacks, once someone has started it."""
+    found = []
+    for runs in (version.recheck for version in versions):
+        checks = applies(goal, cases[case])
+        if any(runs.of(case, check) for check in checks):
+            for check in checks:
+                seen = runs.of(case, check)
+                if gone := [n for n in range(1, RECHECK + 1) if seen.get(n) is None]:
+                    found.append(
+                        f"{runs.path}: no {check} result for {numbers(gone)} in case "
+                        f"{case}. Run and add them."
+                    )
+    return found
 
 
 def unsteady(goal: Goal, cases: Cases, versions: Iterable[Version]) -> list[str]:
@@ -1214,6 +1433,7 @@ def compare(
         "limits": [judge_limit(c, goal, cases, old, new, luck) for c in goal.limits],
         **judge_cases(goal, cases, old, new),
         "groups": judge_groups(goal, cases, old, new),
+        "case_numbers": judge_case_numbers(goal, cases, old, new),
         "missing": missing,
         "untested_graders": list(untested),
         "notes": list(history.notes),
@@ -1221,14 +1441,42 @@ def compare(
         "judged_by": sorted({c.judged_by for c in goal.judged.values()}),
     }
     steady = unsteady(goal, cases, (old, new)) if goal.repeatable else []
-    waiting = result.pop("waiting")
+    status = {row["status"] for row in result["limits"]}
+    problems = [row.pop("problem") for row in result["checks"] if "problem" in row]
+    if problems and not status & {"broken", "flagged"}:
+        raise FileProblem("\n".join(problems))
+    waiting, gaps = result.pop("waiting"), result.pop("gaps")
     result["recheck"] = waiting
-    if any(row["result"] == "worse" for row in result["groups"]):
+    unsure = [case for case in result["protected_down"] if case in waiting]
+    result["protected_together"] = (
+        judge_protected_together(goal, cases, old, new)
+        if not (goal.repeatable or unsure)
+        else []
+    )
+    for row in result["limits"]:
+        if unread := row["unread"]:
+            result["notes"].append(
+                f"Nobody has read {count(unread, 'flagged run')} in {old.name} for "
+                f"{row['id']}, so {'it does' if unread == 1 else 'they do'}n't count."
+            )
+    # If every label is that small, they only describe the cases.
+    if result["groups"] and (few := small_labels(cases)):
+        result["notes"].append(
+            f"Too small to judge as a group: {few}. A label needs {GROUP} cases."
+        )
+    worse_groups = any(row["result"] == "worse" for row in result["groups"])
+    if worse_groups or result["case_numbers"]:
         # The loss is proven. Only a protected case could still change the answer.
         result["recheck"] = [c for c in waiting if c in result["protected_down"]]
     verdict, step = decide(goal, result, history, steady)
+    if verdict == SAFE and not (goal.limits or result["cases"]["protect"]):
+        result["notes"].append(
+            "There is no protected case and no limit, so nothing here could show what "
+            "the change breaks."
+        )
     if not (verdict == UNCLEAR and step.startswith(RECHECK_STEP)):
         result["recheck"] = []
+    result["missing"] += [gap for case in result["recheck"] for gap in gaps[case]]
     rest = [case for case in waiting if case not in result["recheck"]]
     return result | {"verdict": verdict, "next": step, "looks_worse": rest}
 
@@ -1251,10 +1499,15 @@ def decide(
     if "broken" in status:
         return STOP, keep
     if "flagged" in status:
-        return STOP, (
+        step = (
             "An AI grader flagged this. Have a person read those runs and add an "
             f"answer for each to reviews.csv ({','.join(REVIEWS)})."
         )
+        if any(
+            "recheck run" in place for r in result["limits"] for place in r["waiting"]
+        ):
+            step += f" For a recheck run, write {new}-recheck as the version."
+        return STOP, step
     if steady:
         return UNCLEAR, (
             f"Different answers to the same input: {'; '.join(steady[:3])}. Remove "
@@ -1262,6 +1515,8 @@ def decide(
             "times."
         )
     if any(row["role"] == "protect" for row in result["lost"]):
+        return STOP, keep
+    if result["protected_together"]:
         return STOP, keep
     if result["missing"]:
         return UNCLEAR, "Fill in the missing results, then compare again."
@@ -1296,10 +1551,12 @@ def decide(
         groups = sorted(
             {r["group"] for r in result["groups"] if r["result"] == "worse"}
         )
-        if result["lost"] or worse or groups:
-            lost = [f"case {row['case']}" for row in result["lost"]]
-            losers = [f"group {group}" for group in groups]
-            what = " and ".join([*losers, *lost, *worse])
+        if lost := sorted(
+            {row["case"] for row in (*result["lost"], *result["case_numbers"])}
+        ):
+            worse.insert(0, listing(lost))
+        if groups or worse:
+            what = " and ".join([*(f"group {group}" for group in groups), *worse])
             return ASK, f"Decide whether the gain is worth losing {what}. Record why."
         if result["untested_graders"]:
             listed = ", ".join(row["id"] for row in result["untested_graders"])
@@ -1339,6 +1596,7 @@ def look_back(
     """Compare the rules and results with what was saved before."""
     plan = decisions.plan() or decisions.save_plan(goal, listed, False, "")
     earlier = decisions.comparisons(old.name, new.name)
+    related = [r for _, r in decisions.of("comparison") if shares(r, old, new)]
     if changes := rule_changes(plan, goal, cases):
         return History(
             blocked=f"The rules changed since they were locked: {'; '.join(changes)}. "
@@ -1346,38 +1604,67 @@ def look_back(
         ), plan
 
     same_plan = [record for record in earlier if record["plan"] == plan.file]
-    notes = []
+    notes: list[str] = []
     if not plan.locked:
         notes.append(
             "The rules were saved with the first comparison, not before it. "
             "Run lock first next time."
         )
-    if before := [r for r in earlier if r["plan"] != plan.file and r["complete"]]:
-        count = f"{len(before)} comparison{'s' if len(before) > 1 else ''}"
-        first = decisions.plan(before[0]["plan"])
-        changes = rule_changes(first, goal, cases) if first else []
-        why = f"Reason given: {plan.why or 'none'}."
+    why = f"Reason given: {plan.why or 'none'}."
+    before = {
+        file: rule_changes(found, goal, cases)
+        for file in {r["plan"] for r in related} - {plan.file}
+        if (found := decisions.plan(file))
+    }
+    if changed := [r for r in related if before.get(r["plan"])]:
+        names = sorted({f"{r['current']} with {r['new']}" for r in changed})
         notes.append(
-            f"The rules changed after {count} of these versions: "
-            f"{'; '.join(changes)}. {why}"
-            if changes
-            else f"This was started again after {count} of these versions, with the "
+            f"The rules changed after {times(changed)} ({', '.join(names)}): "
+            f"{'; '.join(before[changed[0]['plan']])}. {why}"
+        )
+    elif again := [record for record in earlier if record["plan"] != plan.file]:
+        notes.append(
+            f"This was started again after {times(again)} of these versions, with the "
             f"same rules. {why}"
         )
+    seen = [r for _, r in decisions.of("comparison") if r["plan"] == plan.file]
     for version in (old, new):
         for part in (version.main, version.recheck):
             if any(
                 replaced_results(record["evidence"].get(part.name, {}), part.evidence())
-                for record in same_plan
+                for record in seen
             ):
                 return History(
                     notes=tuple(notes),
                     blocked=f"Results in {part.path} changed after they were compared. "
-                    "Restore them, or run lock and say why with --why.",
+                    "Restore them, and save new runs under a new version name. If the "
+                    "old results were wrong, run lock and say why with --why.",
                 ), plan
-    runs = max(old.main.last, new.main.last)
-    sizes = {record["runs"] for record in same_plan if record["complete"]} - {runs}
-    return History(1 if goal.repeatable else len(sizes) + 1, tuple(notes)), plan
+    names = (old.name, new.name)
+    now = usual_runs(version.main.evidence() for version in (old, new))
+    looks = {usual_runs(r["evidence"][name] for name in names) for r in same_plan}
+    looks = {runs for runs in looks if runs >= goal.runs_needed} - {now}
+    return History(1 if goal.repeatable else len(looks) + 1, tuple(notes)), plan
+
+
+def shares(record: Json, old: Version, new: Version) -> bool:
+    """Is it about one of these versions? A new name for the other hides nothing."""
+    return record["current"] == old.name or record["new"] == new.name
+
+
+def times(records: Sequence[Json]) -> str:
+    return f"{len(records)} comparison{'s' if len(records) > 1 else ''}"
+
+
+def usual_runs(evidence: Iterable[Json]) -> int:
+    """Count the runs most results have, so one gap or typing error doesn't matter."""
+    counts = [
+        sum(value is not None for value in values)
+        for checks in evidence
+        for cases in checks.values()
+        for values in cases.values()
+    ]
+    return median_low(counts) if counts else 0
 
 
 # Showing the answer
@@ -1401,7 +1688,7 @@ def describe(row: Json, body: Json) -> str:
         (a, n), (b, m) = body["current"], body["new"]
         sizes = f"{a} of {n} runs -> {b} of {m}"
         change, unit = f"{body['change'] * 100:+.0f} points", " points"
-    if low == high:
+    if low == high or "group" in body or "case" in body:
         return f"{sizes} ({change})"
     return f"{sizes} ({change}, likely between {low} and {high}{unit})"
 
@@ -1427,7 +1714,8 @@ def show(result: Json) -> str:
     old, new = result["current"], result["new"]
     title = f"{result['verdict'].upper()}   {old} -> {new}"
     if not result["repeatable"]:
-        title += f"   round {result['round']} of {ROUNDS}"
+        rounds = f"round {result['round']} of {ROUNDS}"
+        title += f"   {rounds if result['round'] <= ROUNDS else 'after the last round'}"
     lines = [title, ""]
 
     add = partial(lay_out, lines)
@@ -1453,6 +1741,11 @@ def show(result: Json) -> str:
             else "it passed before and fails now"
         )
         add("Case lost", f"{row['case']} ({role}): {says[row['check']]}", proof)
+    kinds = {row["id"]: row for row in result["checks"]}
+    for row in result["protected_together"]:
+        check = kinds[row["check"]]
+        named = f"The protected cases together: {check['says']}"
+        add("Worse", named, describe(check, row))
     for row in result["checks"]:
         add(TITLES[row["result"]], row["says"])
         if row["result"] != "unknown":
@@ -1462,11 +1755,17 @@ def show(result: Json) -> str:
                 "Worse",
                 f"The same, on protected cases: {describe(row, row['protected'])}",
             )
-    kinds = {row["id"]: row for row in result["checks"]}
     for row in result["groups"]:
         if row["result"] == "worse":
             check = kinds[row["check"]]
             add("Worse", f"Group {row['group']}: {check['says']}", describe(check, row))
+    for row in result["case_numbers"][:3]:
+        check = kinds[row["check"]]
+        role = "protected" if row["role"] == "protect" else "ordinary"
+        named = f"Case {row['case']} ({role}): {check['says']}"
+        add("Worse", named, describe(check, row))
+    if (more := len(result["case_numbers"]) - 3) > 0:
+        add("", f"and {more} more like this")
     for row in result["limits"]:
         (a, n), (b, m) = row["current"], row["new"]
         if a and row["status"] in ("less", "fixed", "held"):
@@ -1483,8 +1782,16 @@ def show(result: Json) -> str:
                 where = "rate in new cases"
             text = f"Broken in 0 of {tested}. The {where} could be as high as {rate}"
             add("Limit held", row["says"], text)
-    if total := result["cases"]["protect"]:
-        text = f"{total - len(result['protected_down'])} of {total} cases still work"
+    total = result["cases"]["protect"]
+    if total and not result["protected_together"]:
+        worse = {
+            row["case"] for row in result["case_numbers"] if row["role"] == "protect"
+        }
+        worse |= set(result["protected_down"])
+        unsure = set(result["untested"]) - worse
+        text = f"{total - len(worse | unsure)} of {total} cases still work"
+        if unsure:
+            text += f", {len(unsure)} not tested"
         if result["held"]:
             text += f" (rechecked and held: {', '.join(result['held'])})"
         add("Protected", text)
@@ -1505,7 +1812,7 @@ def show(result: Json) -> str:
     total = sum(result["cases"].values())
     lines += [
         "",
-        f"Tested on the {total} cases you chose, {result['runs']} runs each. "
+        f"Tested on the {count(total, 'case')} you chose, {result['runs']} runs each. "
         "It can't speak for other cases.",
         f"Judged by {', '.join(result['judged_by']).replace('ai', 'an AI grader')}. "
         f"Results: {' and '.join(result['sources'])}",
@@ -1525,6 +1832,10 @@ LEAST = 5  # units in each group. With fewer, luck alone can look like an effect
 SURE = 0.97
 POWER = 0.8  # how often a trial should notice a change of the stated size
 MONTH = 30
+# How much more often rows may be missing in one group or period than in another. Ten
+# missing points can look like a change of 10%.
+UNEVEN = 0.1
+ENDS = ("start", "end")
 
 
 @dataclass(frozen=True)
@@ -1569,6 +1880,7 @@ class Business:
     path: Path
     rows: Mapping[str, Mapping[date, Mapping[str, float | None]]]
     segments: Mapping[str, str]
+    columns: frozenset[str] = frozenset()
 
     def total(self, unit: str, column: str, span: Span) -> float:
         days = self.rows.get(unit, {})
@@ -1576,6 +1888,12 @@ class Business:
 
     def dates(self) -> list[date]:
         return sorted({day for days in self.rows.values() for day in days})
+
+    def covered(self, span: Span) -> int:
+        """Days the rows stand for. 31 days can hold four weekly rows or five."""
+        step = usual_step(known := self.dates())
+        dated = sum(day in span for day in known)
+        return dated * step if step > 1 and dated else span.days
 
 
 @dataclass(frozen=True)
@@ -1607,8 +1925,10 @@ def read_business(folder: Path, columns: Sequence[str]) -> Business:
     text = read_text(path, "Export one row for each unit and date into this file.")
     rows: dict[str, dict[date, dict[str, float | None]]] = {}
     segments: dict[str, str] = {}
+    found: set[str] = set()
     for number, row in table(text, path, ("date", "unit", *columns), problems):
         where, unit = f"{path}, row {number}", row["unit"]
+        found.update(row)
         try:
             day = date.fromisoformat(row["date"])
         except ValueError:
@@ -1639,7 +1959,7 @@ def read_business(folder: Path, columns: Sequence[str]) -> Business:
                 "Keep each unit in one segment for the whole file.",
             )
     problems.stop()
-    return Business(path, rows, segments)
+    return Business(path, rows, segments, frozenset(found))
 
 
 def read_amount(text: str) -> tuple[float | None, str]:
@@ -1740,9 +2060,10 @@ def movement(
     this, a useless agent got credit in 12% of simulated trials instead of 3%.
     """
     top, bottom = columns
+    length = {span: business.covered(span) / MONTH for span in (before, now)}
 
     def under(unit: str, span: Span) -> float:
-        return business.total(unit, bottom, span) if bottom else span.days / MONTH
+        return business.total(unit, bottom, span) if bottom else length[span]
 
     values: dict[Span, float] = {}
     pulls: dict[str, dict[str, float]] = {name: {} for name in parts}
@@ -1964,6 +2285,18 @@ def run_plan_trial(args: argparse.Namespace) -> int:
     rules = rules_of(goal, trial, groups)
     latest = decisions.of("trial")[-1:]
     file = latest[0][0] if latest and latest[0][1]["rules"] == rules else ""
+    if latest and not file:
+        name, old = latest[0]
+        first, last = (date.fromisoformat(old["rules"]["trial.toml"][k]) for k in ENDS)
+        if first <= today and trial.start <= last and first <= trial.end:
+            changed = " and ".join(
+                k for k, rule in rules.items() if rule != old["rules"][k]
+            )
+            raise FileProblem(
+                f"{folder}: the trial in decisions/{name} started on {first}, so "
+                f"{changed} can't change now. Put it back, or plan a "
+                f"new one that starts after {last}."
+            )
     if trial.split == "random" and today > trial.start and not file:
         raise FileProblem(
             f"{folder / 'trial.toml'}: start was {trial.start}. A random split has to "
@@ -1988,6 +2321,12 @@ def run_plan_trial(args: argparse.Namespace) -> int:
     saved = file or decisions.add(f"trial-{trial.version}", {"type": "trial", **plan})
 
     warnings = []
+    gone = [name for name in ADVICE if name not in business.columns]
+    if trial.advice_used and gone:
+        warnings.append(
+            f"{business.path.name} has no {' or '.join(gone)} column yet. The result "
+            "can't be read without it, so add it from the first day."
+        )
     if few:
         warnings.append(
             f"Too few {trial.units} to answer the question. Use at least {LEAST} in "
@@ -1999,7 +2338,9 @@ def run_plan_trial(args: argparse.Namespace) -> int:
             f"periods of settled results in {business.path.name}. Add older rows."
         )
     elif found[0] > about.worthwhile:
-        need = math.log1p(-found[0] if about.better == "lower" else found[0])
+        need = math.log1p(
+            max(-0.999, -found[0] if about.better == "lower" else found[0])
+        )
         want = -about.worthwhile if about.better == "lower" else about.worthwhile
         times = (need / math.log1p(want if want > -1 else -0.999)) ** 2
         warnings.append(
@@ -2076,16 +2417,23 @@ def gaps_in(
     groups: Mapping[str, str],
     columns: Sequence[str],
     now: Span,
+    totals: bool,
 ) -> tuple[list[str], list[str]]:
-    """Return what blocks an answer, and what only deserves a note."""
+    """Return what blocks an answer, and what only deserves a note.
+
+    `totals` says that some number is a plain total, where a missing row is a loss.
+    """
     missing, notes = [], []
-    dates = [day for day in business.dates() if day in now]
     known = business.dates()
     step = usual_step(known)
+    dates = [day for day in known if day in now]
     if not dates or dates[-1] + timedelta(days=step) <= now.last:
         stop = max((day for day in known if day <= now.last), default=None)
         where = f"stops on {stop}" if stop else "is empty"
         return [f"{business.path.name} {where}. Add rows up to {now.last}."], []
+    if known[0] - timedelta(days=step) >= trial.before.first:
+        begins = f"{business.path.name} starts on {known[0]}"
+        return [f"{begins}. Add rows from {trial.before.first}."], []
     for span, words in ((trial.before, "before"), (now, "during")):
         absent = [
             unit
@@ -2112,14 +2460,32 @@ def gaps_in(
             if empty:
                 more = f" and {len(empty) - 3} more" if len(empty) > 3 else ""
                 missing.append(f"{column} is empty for {', '.join(empty[:3])}{more}.")
-    if not missing:
-        full = len(groups) * len(dates)
-        have = sum(day in now for unit in groups for day in business.rows[unit])
-        if have < full:
-            notes.append(
-                f"{full - have} of {full} expected rows are absent. They count as "
-                "nothing happened. Add them if something did."
-            )
+    if missing:
+        return missing, notes
+
+    absent_rows, expected = 0, 0
+    shares: list[tuple[float, str]] = []
+    for span, words in ((trial.before, "before the trial"), (now, "during it")):
+        dated = sum(day in span for day in known)
+        for side, name in ((WITH, "with the agent"), (WITHOUT, "without it")):
+            units = [unit for unit in groups if groups[unit] == side]
+            have = sum(day in span for unit in units for day in business.rows[unit])
+            if units:
+                expected += dated * len(units)
+                absent_rows += dated * len(units) - have
+                full = len(units) * (span.days if step == 1 else dated)
+                shares.append((have / full, f"{have} of {full} rows {name} {words}"))
+    (fewest, where), (most, elsewhere) = min(shares), max(shares)
+    if totals and most - fewest > UNEVEN:
+        missing.append(
+            f"There are {where}, and {elsewhere}. Add the missing ones, with 0 where "
+            "nothing happened."
+        )
+    elif absent_rows:
+        notes.append(
+            f"{absent_rows} of {expected} expected rows are absent. They count as "
+            "nothing happened. Add them if something did."
+        )
     return missing, notes
 
 
@@ -2138,7 +2504,7 @@ def headline(number: str, agent: str, effect: str, tested: bool, cost: bool) -> 
         cause = "CAUSE UNKNOWN"
     elif agent == UNCLEAR:
         if number == UNCLEAR:
-            return "CAN'T TELL YET"
+            return f"CAN'T TELL YET{', AT A COST' if cost else ''}"
         cause = "CAN'T TELL IF IT WAS THE AGENT"
     elif agent == UNLIKELY:
         cause = "PROBABLY NOT THE AGENT"
@@ -2175,9 +2541,15 @@ def next_step(result: Json, effect: str, behaved: bool | None) -> str:
     if effect == "worse":
         return f"Stop using {version} and look for the behavior that did this."
     if result["cost"]:
+        costs = " and ".join(result["cost"])
+        if effect == "better":
+            return (
+                f"Decide whether the gain is worth what happened to {costs}. That is "
+                "the goal owner's call."
+            )
         return (
-            f"Decide whether the gain is worth what happened to "
-            f"{' and '.join(result['cost'])}. That is the goal owner's call."
+            f"Pause {version} and find out what happened to {costs}. There's no clear "
+            "gain to weigh against it."
         )
     if effect == "better":
         if behaved:
@@ -2286,8 +2658,7 @@ def work_out(
         "cost": cost,
         "advice": advice,
     }
-    good = effect == "better" or (fact is None and number == MOVED)
-    title = headline(number, agent, effect, tested is not False, bool(cost) and good)
+    title = headline(number, agent, effect, tested is not False, bool(cost))
     return {"headline": title} | result | {"next": next_step(result, effect, behaved)}
 
 
@@ -2302,25 +2673,35 @@ def watch_one(
     """Compare one number that has to hold, using totals for each unit and day."""
     weights = fixed_weights(business, "", strata, before)
 
+    length = {span: business.covered(span) for span in (before, now)}
+
     def average(side: str, span: Span) -> float:
         return sum(
             weights[name]
             * sum(business.total(unit, watch.column, span) for unit in units)
             / len(units)
-            / span.days
+            / length[span]
             for name, units in sides[side].items()
         )
 
     old, new = average(WITH, before), average(WITH, now)
-    growth = new / old if old else None
-    if sides[WITHOUT] and growth is not None:
-        usual = [average(WITHOUT, span) for span in (before, now)]
-        growth = growth * usual[0] / usual[1] if usual[1] else None
-    change = None if growth is None else growth - 1
-    drop, rise = watch.allowed_drop, watch.allowed_rise
-    allowed = -drop if drop else (rise or 0)
-    over = change is not None and (change < allowed if drop else change > allowed)
-    return {"name": watch.name, "change": change, "allowed": allowed, "over": over}
+    expected = old
+    if sides[WITHOUT]:
+        was, became = average(WITHOUT, before), average(WITHOUT, now)
+        if was and became:
+            expected = old * became / was
+        elif not old and not was:
+            expected = became  # it started for everyone
+    # A rise from 0 has no percentage, and it's more than any allowed rise.
+    change = new / expected - 1 if expected else (None if new else 0.0)
+    if watch.allowed_drop is not None:
+        allowed = -watch.allowed_drop
+        over = change is not None and change < allowed
+    else:
+        allowed = watch.allowed_rise or 0.0
+        over = change is None or change > allowed
+    row = {"name": watch.name, "change": change, "allowed": allowed, "over": over}
+    return row | {"now": new * MONTH}
 
 
 def waiting(trial: Trial, about: Measure, reason: str, **more: Any) -> Json:
@@ -2367,9 +2748,10 @@ def run_result(args: argparse.Namespace) -> int:
     if changed := [name for name, rule in rules.items() if rule != plan["rules"][name]]:
         reason = (
             f"{' and '.join(changed)} changed after the plan in decisions/{file}. Put "
-            "it back to read this trial, or run plan-trial for a new one."
+            "it back to read this trial, or plan a new one that starts after "
+            f"{plan['rules']['trial.toml']['end']}."
         )
-        return answer_result(waiting(trial, about, reason), args.json)
+        return answer_result(waiting(trial, about, reason), args)
     saved = [r["result"] for _, r in decisions.of("result") if r["plan"] == file]
     settle = timedelta(days=about.settles_after_days)
     ready = trial.end + settle
@@ -2382,10 +2764,10 @@ def run_result(args: argparse.Namespace) -> int:
             else "Too few results have settled."
         )
         reason = f"{state} A first answer is possible on {first}, the final on {ready}."
-        return answer_result(waiting(trial, about, reason), args.json)
+        return answer_result(waiting(trial, about, reason), args)
     now = Span(trial.start, min(trial.end, today - settle))
     if saved and not saved[-1]["final"] and now.last < trial.end:
-        return answer_result(saved[-1], args.json)
+        return answer_result(saved[-1], args)
 
     columns = [*columns_needed(goal), *(ADVICE if trial.advice_used else ())]
     business = read_business(folder, columns)
@@ -2398,11 +2780,12 @@ def run_result(args: argparse.Namespace) -> int:
         ),
         "final": now.last == trial.end,
     }
-    missing, notes = gaps_in(business, trial, groups, columns, now)
+    totals = not about.bottom or bool(goal.watch)
+    missing, notes = gaps_in(business, trial, groups, columns, now, totals)
     if missing and not (saved and saved[-1]["final"]):
         reason = f"Fill the gaps in {business.path.name}, then run this again."
         result = waiting(trial, about, reason, missing=missing, **extra)
-        return answer_result(result, args.json)
+        return answer_result(result, args)
     behaved = next(
         (
             any(row["result"] == "better" for row in record["result"]["checks"])
@@ -2417,19 +2800,28 @@ def run_result(args: argparse.Namespace) -> int:
             | extra
         )
     except ZeroDivisionError as problem:
-        reason = f"{problem} in one group, so {about.name} has no value there."
-        return answer_result(waiting(trial, about, reason, **extra), args.json)
+        reason = (
+            f"{problem} in one group, so {about.name} has no value there. Check that "
+            f"column in {business.path.name}, or use larger {trial.units} or a longer "
+            "trial."
+        )
+        return answer_result(waiting(trial, about, reason, **extra), args)
     if saved and saved[-1]["final"]:
         keep = saved[-1]
         same = ("with", "without", "effect", "watch", "advice")
         if missing or any(keep[key] != result[key] for key in same):
             note = f"{business.path.name} changed again since. This answer stays."
             keep = keep | {"notes": [*keep["notes"], note]}
-        return answer_result(keep, args.json)
+        return answer_result(keep, args)
     if min(result[key]["units"] for key in ("with", "without") if result[key]) < LEAST:
         notes.append(f"Too few {trial.units}. Use at least {LEAST} in each group.")
     if plan["late"]:
         notes.append("The trial was planned after it had started.")
+    if (tries := sum(p["version"] == trial.version for _, p in plans)) > 1:
+        notes.append(
+            f"A trial of {trial.version} was planned {tries} times. Repeating one "
+            "until it works would credit luck."
+        )
     if saved:
         notes.append(f"Updates the first answer: {saved[0]['headline']}.")
     if not extra["final"]:
@@ -2441,7 +2833,7 @@ def run_result(args: argparse.Namespace) -> int:
     decisions.add(
         f"result-{trial.version}", {"type": "result", "plan": file, "result": result}
     )
-    return answer_result(json.loads(json.dumps(result)), args.json)
+    return answer_result(json.loads(json.dumps(result)), args)
 
 
 def compared(change: float) -> str:
@@ -2482,10 +2874,15 @@ def show_result(result: Json) -> str:
             )
     elif side := result["with"]:
         add("Change", f"about {compared(side['change'])}, {between(side)}")
+    beside = ", next to the other group" if result["without"] else ""
     for row in result["watch"]:
         change = row["change"]
-        words = "unknown, because it was 0" if change is None else signed(change)
-        add("Watched", f"{row['name']} {words} (allowed {row['allowed']:+.0%})")
+        words = (
+            f"rose from 0 to {amount(row['now'], '')} for each in {MONTH} days"
+            if change is None
+            else signed(change)
+        )
+        add("Watched", f"{row['name']} {words} (allowed {row['allowed']:+.0%}){beside}")
     if advice := result["advice"]:
         add(
             "Advice used",
@@ -2519,8 +2916,12 @@ def show_result(result: Json) -> str:
     return "\n".join(lines)
 
 
-def answer_result(result: Json, as_json: bool) -> int:
-    print(json.dumps(result, indent=2) if as_json else show_result(result))
+def answer_result(result: Json, args: argparse.Namespace) -> int:
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        asked = f"\nAnswered as of {args.today}." if args.today else ""
+        print(show_result(result) + asked)
     credited = result["number"] == MOVED and result["agent"] in (LIKELY, POSSIBLE)
     return 0 if credited and result["effect"]["helped"] and not result["cost"] else 1
 
@@ -2543,10 +2944,9 @@ def run_check(args: argparse.Namespace) -> int:
         about = read_trial(folder)
         read_goal(folder)
         business = read_business(folder, columns_needed(goal))
+        if (folder / "groups.csv").exists():
+            read_groups(folder / "groups.csv")
         trial = f", a trial of {len(business.rows)} {about.units}"
-
-    def count(number: int, word: str) -> str:
-        return f"{number} {word}{'' if number == 1 else 's'}"
 
     print(
         f"No problems found: {count(len(goal.checks), 'check')}, "
@@ -2568,6 +2968,8 @@ def run_check(args: argparse.Namespace) -> int:
         advice.append("no [[limit]]. What must never happen, even in a good month?")
     if not any(case.role == "protect" for case in cases.values()):
         advice.append("no protect case. What works today and has to keep working?")
+    if few := small_labels(cases):
+        advice.append(f"more cases for {few}. A label is judged from {GROUP} cases.")
     if untested:
         listed = ", ".join(row["id"] for row in untested)
         advice.append(f"the AI grader for {listed} isn't tested yet.")
@@ -2581,7 +2983,7 @@ def run_lock(args: argparse.Namespace) -> int:
     decisions = Decisions(args.folder)
     plan = decisions.plan()
     changes = rule_changes(plan, goal, cases) if plan else []
-    used = decisions.records and decisions.records[-1][1]["type"] == "comparison"
+    used = plan and any(r["plan"] == plan.file for _, r in decisions.of("comparison"))
     if plan and plan.locked and not changes and not used:
         print(f"Already locked in decisions/{plan.file}.")
         return 0
@@ -2660,6 +3062,15 @@ def run_compare(args: argparse.Namespace) -> int:
             recheck=apply_reviews(goal, version.recheck, answers),
         )
 
+    if not history.blocked:
+        past = [record for _, record in decisions.of("comparison")]
+        for review in dict.fromkeys(outdated_reviews(past, parts, answers)):
+            problems.add(
+                review.where,
+                "was written before these results changed.",
+                "Read the new run, then write in why what you saw.",
+            )
+        problems.stop()
     result = compare(goal, cases, settle(old), settle(new), untested, history)
     if not history.blocked:
         record = {
@@ -2668,9 +3079,16 @@ def run_compare(args: argparse.Namespace) -> int:
             "current": old.name,
             "new": new.name,
             "runs": result["runs"],
-            "complete": not result["missing"] and result["runs"] >= goal.runs_needed,
             "result": json.loads(json.dumps(result)),
             "evidence": {name: part.evidence() for name, part in parts.items()},
+            "reviews": {
+                name: [
+                    [case, check, run, review.value, review.by, review.why]
+                    for (version, case, check, run), review in answers.items()
+                    if version == name
+                ]
+                for name in parts
+            },
         }
         last = decisions.comparisons(old.name, new.name)[-1:]
         if not last or substance(last[0]) != substance(record):

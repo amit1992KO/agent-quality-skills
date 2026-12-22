@@ -35,7 +35,7 @@ python3.12 skills/ship-check/scripts/quality.py compare v1 v3 --folder examples/
 | --- | --- | --- | --- |
 | `v1` to `v2` | 0 of 90 | 65 of 90 | Safe to trial |
 | `v1` to `v3` | 0 of 90 | 90 of 90 | Safe to trial, after a recheck |
-| `v2` to `v3` | 65 of 90 | 90 of 90 | Safe to trial, after a recheck |
+| `v2` to `v3` | 65 of 90 | 90 of 90 | **Don't ship**, after a recheck |
 
 The 90 runs are the 18 cases a change should improve. Four more cases protect what works today.
 
@@ -45,7 +45,13 @@ The 90 runs are the 18 cases a change should improve. Four more cases protect wh
 
 **`v2` cuts good campaigns that sales hasn't looked at.** One campaign brought 80 leads. Sales had checked six and accepted two. In all five runs `v2` read that as "$2,000 per qualified lead" and cut the budget. The average hid it, and the cases in the `sales-behind` group show it.
 
-**`v3` slipped on arithmetic once.** In one of five runs on `both-bad` it turned 80 dollars a lead into 20 and raised a budget it should have cut. The tool asked for 20 fresh runs of that case on both versions. `v1` got it right 17 times and `v3` 16 times, so `v3` broke nothing. Both slip now and then. If that matters, let code do the division.
+**The best version lost something.** `v3` made the right move in all 90 runs. But `both-bad` is a protected case, and in one of its five runs `v3` turned 80 dollars a lead into 20 and raised a budget it should have cut. One slip proves little, so the tool asked for 20 fresh runs on each version:
+
+| | `v1` | `v2` | `v3` |
+| --- | :---: | :---: | :---: |
+| Right on `both-bad`, in 20 fresh runs | 17 | 20 | 16 |
+
+`v1` slips about as often, so against today's version nothing was lost, and `v3` is safe to try. `v2` never slipped, so against `v2` something was. If `v2` were live, the next step would be a fourth version that lets code do the division.
 
 ## 4. Result check
 

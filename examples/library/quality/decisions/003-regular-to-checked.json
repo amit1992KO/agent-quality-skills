@@ -1,11 +1,10 @@
 {
- "saved_at": "2026-12-22T11:05:23+00:00",
+ "saved_at": "2026-12-22T13:19:35+00:00",
  "type": "comparison",
  "plan": "001-plan.json",
  "current": "regular",
  "new": "checked",
  "runs": 2,
- "complete": true,
  "result": {
   "verdict": "Safe to trial",
   "current": "regular",
@@ -54,6 +53,7 @@
     ],
     "where": [],
     "waiting": [],
+    "unread": 0,
     "status": "held",
     "cannot_rule_out": 0.4507197283469412
    }
@@ -62,7 +62,9 @@
   "protected_down": [],
   "improved": [],
   "held": [],
+  "untested": [],
   "groups": [],
+  "case_numbers": [],
   "missing": [],
   "untested_graders": [],
   "notes": [],
@@ -73,8 +75,9 @@
   "judged_by": [
    "code"
   ],
-  "next": "Start a small trial you can undo. Plan the result check before it starts.",
   "recheck": [],
+  "protected_together": [],
+  "next": "Start a small trial you can undo. Plan the result check before it starts.",
   "looks_worse": []
  },
  "evidence": {
@@ -172,5 +175,11 @@
    }
   },
   "checked-recheck": {}
+ },
+ "reviews": {
+  "regular": [],
+  "regular-recheck": [],
+  "checked": [],
+  "checked-recheck": []
  }
 }

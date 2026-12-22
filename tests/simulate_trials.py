@@ -1,15 +1,20 @@
-"""Run the real tool on invented trials whose true effect is known."""
+"""Run the real tool on invented trials whose true effect is known.
+
+`python -B tests/simulate_trials.py` prints the tables in result-check's rules page. The
+tests repeat the important rows on fewer trials.
+"""
 
 import csv
 import io
 import json
 import math
 import random
+import sys
 import tempfile
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import redirect_stdout
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -135,3 +140,55 @@ def credited(look: Mapping[str, Any]) -> bool:
 
 def share(found: Sequence[Any], test: Any) -> float:
     return sum(map(test, found)) / len(found)
+
+
+SEASON = 0.8  # everyone gets 20% cheaper
+NOTHING = {
+    "48 units, cheaper season": World(season=SEASON),
+    "48 units, four times more easy work": World(easier=4),
+    "48 units, a few of them giants": World(sizes=1.5, season=SEASON),
+    "16 units, cheaper season, easier work": World(units=16, easier=3, season=SEASON),
+    "10 units, a few of them giants": World(units=10, sizes=1.5, season=SEASON),
+    "48 units, uneven effect that adds up to nothing": World(uneven=0.6),
+}
+SAVES = {
+    f"saves {saved}%, {units} units": World(units=units, effect=1 - saved / 100)
+    for saved in (30, 20, 10)
+    for units in (48, 96)
+}
+
+
+def found_at_stated_size(world: World, count: int) -> tuple[float, float, float]:
+    """The change the plan says it would notice, and how often that one is found."""
+    sizes = sorted(plan["detectable"] for plan, *_ in trials(world, 100))
+    stated = sizes[len(sizes) // 2]
+    shares = [
+        share(
+            trials(replace(world, effect=1 - stated, uneven=uneven), count, seed=1000),
+            lambda looks: credited(looks[2]),
+        )
+        for uneven in (0.0, 0.6)
+    ]
+    return stated, shares[0], shares[1]
+
+
+if __name__ == "__main__":
+    number = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
+    print(f"{number} trials for each row. The share where the agent got credit:")
+    for title, rows in (("It did nothing", NOTHING), ("It truly helped", SAVES)):
+        print(f"\n{title}")
+        for name, world in rows.items():
+            credit = share(
+                trials(world, number), lambda looks: any(map(credited, looks[1:]))
+            )
+            print(f"{name:50}{credit:.1%}", flush=True)
+    alone = trials(World(split="none", season=SEASON), number)
+    moved = share(alone, lambda looks: looks[2]["number"] == "Moved")
+    unknown = share(alone, lambda looks: looks[2]["agent"] == "Unknown")
+    print(
+        f"\nCheaper season, no second group: Moved {moved:.1%}, Unknown {unknown:.1%}"
+    )
+    print("\nA change of the size the plan states (even help, uneven help)")
+    for units in (24, 48, 96):
+        stated, even, uneven = found_at_stated_size(World(units=units), number)
+        print(f"{units} units, {stated:.0%}: {even:.1%}, {uneven:.1%}", flush=True)

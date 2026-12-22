@@ -60,6 +60,14 @@ def test_g1_a_bad_measure_names_the_entry_and_fix(
     assert all(part in output for part in expected), output
 
 
+@pytest.mark.parametrize("name", ["check", "limit"])
+def test_single_brackets_never_drop_a_rule(q: Quality, name: str) -> None:
+    """TOML reads [limit] as one table, and the limit would silently go missing."""
+    q.write("goal.toml", GOAL.replace(f"[[{name}]]", f"[{name}]"))
+    code, output = q("check")
+    assert code == 2 and f"[[{name}]]" in output and "goal.toml" in output
+
+
 def test_g1_a_goal_without_a_number_gets_a_question(q: Quality) -> None:
     code, output = q("check")
     assert code == 0 and "What number should move" in output
@@ -94,7 +102,7 @@ def shown(path: Path, language: str) -> list[str]:
 @pytest.mark.parametrize(
     "path", sorted(ROOT.glob("skills/**/*.md")), ids=lambda path: path.stem
 )
-def test_every_goal_file_shown_in_a_guide_is_valid(path, q: Quality) -> None:
+def test_every_goal_file_shown_in_a_guide_is_valid(path: Path, q: Quality) -> None:
     """A user copies these, so they have to load as they are."""
     for block in shown(path, "toml"):
         if "split =" in block:

@@ -179,6 +179,13 @@ def test_r5_too_few_units_can_never_answer(trial: Trial) -> None:
     assert code == 0 and "too few" in output.lower() and "Warning" in output
 
 
+def test_r5_too_few_units_warn_without_a_comparison_group_too(trial: Trial) -> None:
+    trial.rows = [r for r in trial.rows if r["unit"] in ("c01", "c02", "c04", "c05")]
+    trial.save()
+    trial.q.write("trial.toml", TRIAL.replace('"random"', '"none"'))
+    assert "Too few campaigns" in trial.plan()[1]
+
+
 def test_no_comparison_group_is_named_before_the_trial(trial: Trial) -> None:
     trial.q.write("trial.toml", TRIAL.replace('"random"', '"none"'))
     code, output = trial.plan()
@@ -517,16 +524,39 @@ def test_ranges_and_zeros_read_naturally(trial: Trial) -> None:
     assert "qualified leads 0% (allowed -5%)" in shown and "-0%" not in shown
 
 
-def test_a_watch_measure_that_was_zero_is_unknown(trial: Trial) -> None:
+def watch_complaints(trial: Trial) -> None:
     text = (GOAL + MEASURE).replace('column = "leads"', 'column = "complaints"')
     trial.q.write("goal.toml", text.replace("allowed_drop", "allowed_rise"))
-    trial.rows = [row | {"complaints": 0} for row in trial.rows]
+
+
+@pytest.mark.parametrize(
+    ("before", "agent", "usual", "over"),
+    [
+        (0, 40, 0, True),  # from nothing to a lot, only with the agent
+        (0, 2, 2, False),  # it started for everyone
+        (0, 0, 0, False),
+        (3, 3, 0, False),  # it stopped, but only without the agent
+        (3, 9, 0, True),
+    ],
+)
+def test_r4_a_watch_measure_that_was_zero_still_counts(
+    trial: Trial, before: int, agent: int, usual: int, over: bool
+) -> None:
+    watch_complaints(trial)
+    trial.rows = [row | {"complaints": before} for row in trial.rows]
     trial.save()
     trial.plan()
-    trial.run(effect=0.8, extra=lambda *_: {"complaints": 2})
+    groups = trial.groups()
+    trial.run(
+        effect=0.8,
+        extra=lambda unit, _: {
+            "complaints": agent if groups[unit] == "agent" else usual
+        },
+    )
     found = trial.result()
-    assert found["watch"][0]["change"] is None and not found["cost"]
-    assert "complaints" in str(found["notes"]) or "unknown" in trial.shown()
+    assert bool(found["cost"]) is over
+    if (before, over) == (0, True):
+        assert "from 0 to" in trial.shown()
 
 
 def test_a_measure_that_adds_up_to_zero_has_no_answer(trial: Trial) -> None:
@@ -571,3 +601,145 @@ def test_too_few_units_give_no_answer_however_large_the_change(trial: Trial) -> 
     found = trial.result()
     assert (found["number"], found["agent"]) == ("Can't tell yet", "Can't tell yet")
     assert "at least 5" in str(found["notes"])
+
+
+# Found by the reviews before release
+
+
+def test_r4_a_broken_watch_measure_is_never_quiet(trial: Trial) -> None:
+    """Everyone got cheaper. Only the agent's group also lost leads."""
+    trial.plan()
+    groups = trial.groups()
+
+    def fewer(unit: str, _: date) -> Mapping[str, object]:
+        leads = 14 if groups[unit] == "agent" else 20
+        price = (60 if UNITS[unit] == "easy" else 140) * 0.7
+        return {"leads": leads, "spend": leads * price}
+
+    trial.run(extra=fewer)
+    found = trial.result()
+    assert (found["number"], found["agent"]) == ("Moved", "Unlikely")
+    assert found["cost"] == ["qualified leads"]
+    shown = trial.shown()
+    assert "AT A COST" in shown.splitlines()[0]
+    assert "gain" not in found["next"] or "no clear gain" in found["next"]
+    assert "qualified leads" in found["next"]
+    assert "next to the other group" in shown
+
+
+def test_r6_missing_advice_columns_are_noticed_before_the_trial(trial: Trial) -> None:
+    trial.q.write("trial.toml", TRIAL + "advice_used = 0.5\n")
+    code, output = trial.plan()
+    assert code == 0 and "advice_used" in output and "business.csv" in output
+
+
+def test_check_reads_the_groups_too(trial: Trial) -> None:
+    trial.q.write("trial.toml", TRIAL.replace('"random"', '"matched"'))
+    trial.q.write("groups.csv", "unit,group\nc01,agent\nc01,agent\nc02,robot\n")
+    code, output = trial.q("check")
+    assert code == 2 and "groups.csv" in output and "robot" in output
+
+
+def test_a_total_of_zero_names_the_file_and_the_fix(trial: Trial) -> None:
+    trial.plan()
+    trial.run(extra=lambda unit, day: {"leads": 0})
+    step = trial.result()["next"]
+    assert "business.csv" in step and "leads" in step
+
+
+PER_UNIT = MEASURE.replace('bottom = "leads"\n', "").split("[[watch]]")[0]
+
+
+def without_rows(
+    trial: Trial, group: str, first: date, last: date, plan_first: bool = True
+) -> None:
+    """The export lost these weeks for one of the groups. The agent does nothing."""
+    trial.q.write("goal.toml", GOAL + PER_UNIT)
+    trial.plan()
+    trial.run()
+    groups = trial.groups()
+    trial.rows = [
+        row
+        for row in trial.rows
+        if groups[str(row["unit"])] != group
+        or not first <= date.fromisoformat(str(row["date"])) <= last
+    ]
+    trial.save()
+
+
+@pytest.mark.parametrize("group", ["agent", "usual"])
+@pytest.mark.parametrize("weeks", [-2, 2])
+def test_r5_rows_missing_from_one_group_give_no_answer(
+    trial: Trial, group: str, weeks: int
+) -> None:
+    first = START + timedelta(weeks=weeks)
+    without_rows(trial, group, first, first + timedelta(days=13))
+    found = trial.result()
+    assert found["number"] == found["agent"] == "Can't tell yet"
+    told = " ".join(found["missing"])
+    assert "24 of 48" in told and "48 of 48" in told and "0" in told
+
+
+def test_r5_a_few_missing_rows_are_a_note_in_either_period(trial: Trial) -> None:
+    trial.q.write("goal.toml", GOAL + PER_UNIT)
+    trial.plan()
+    trial.run()
+    early = next(
+        i
+        for i, row in enumerate(trial.rows)
+        if row["date"] == START - timedelta(days=1)
+    )
+    del trial.rows[early]
+    trial.save()
+    assert "1 of 192" in " ".join(trial.result()["notes"])
+
+
+def test_r5_five_weekly_rows_against_four_is_not_a_change(trial: Trial) -> None:
+    """A trial of 31 days can hold five weekly rows, and the days before it four."""
+    trial.q.write("goal.toml", GOAL + PER_UNIT)
+    text = TRIAL.replace("2027-01-11", "2027-01-17").replace("2027-02-07", "2027-02-14")
+    trial.q.write("trial.toml", text)
+    trial.plan()
+    trial.run(stop=END + timedelta(days=8))
+    found = trial.result("2027-03-20")
+    assert found["number"] == "Didn't move enough"
+    assert abs(found["with"]["change"]) < 0.05
+
+
+def test_r2_groups_picked_again_after_the_start_are_refused(trial: Trial) -> None:
+    trial.q.write("trial.toml", TRIAL.replace('"random"', '"matched"'))
+    names = sorted(UNITS)
+    pick = lambda half: [(u, "agent" if u in half else "usual") for u in names]  # noqa: E731
+    trial.q.rows("groups.csv", "unit,group", pick(names[::2]))
+    trial.plan()
+    trial.run(effect=0.8)
+    trial.q.rows("groups.csv", "unit,group", pick(names[1::2]))
+    step = trial.result()["next"]
+    assert "groups.csv changed" in step and "starts after 2027-02-07" in step
+    code, output = trial.plan("2027-02-10")
+    assert code == 2 and "groups.csv" in output and "started on 2027-01-11" in output
+    trial.q.rows("groups.csv", "unit,group", pick(names[::2]))
+    assert trial.result()["agent"] == "Possible"
+
+
+def test_a_noisy_history_never_stops_the_plan(q: Quality) -> None:
+    """The smallest visible change can round to 100%, which has no logarithm."""
+    trial = Trial(q, noise=6)
+    trial.q.write("goal.toml", GOAL + PER_UNIT)
+    code, output = trial.plan()
+    assert code == 0 and "times as many campaigns" in output
+
+
+def test_r2_an_answer_counts_earlier_plans_for_the_same_version(trial: Trial) -> None:
+    trial.q.write("trial.toml", TRIAL.replace("02-07", "02-14"))
+    trial.plan()
+    trial.q.write("trial.toml", TRIAL)
+    trial.plan()
+    trial.run(effect=0.7)
+    assert "v13 was planned 2 times" in " ".join(trial.shown().split())
+
+
+def test_an_answer_for_another_day_says_so(trial: Trial) -> None:
+    trial.plan()
+    trial.run(effect=0.8)
+    assert f"as of {SETTLED}" in trial.shown()

@@ -28,4 +28,4 @@ ex:ticketFile a aq:Evidence ;
 
 ex:result a aq:Evidence ;
     aq:source "examples/library/quality/decisions/003-regular-to-checked.json" ;
-    aq:digest "4663389cd3fdea73efb0f7cf21c95bf747f1bb9579ca98b1f5cbdcc6c3a15ea5" .
+    aq:digest "9f1ec465cfd938929d951fb27698f6fbdd87425d963b555361c9d3db70e78077" .

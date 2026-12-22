@@ -19,7 +19,7 @@ These sit beside `goal.toml` in the `quality/` folder. `quality.py check` reads 
 | `units` | What one unit is called, in the plural. Used in messages. |
 | `advice_used` | The share of advice people must follow for the trial to count, such as `0.5`. Leave it out when the agent acts by itself. |
 
-One folder holds one trial at a time. Changing any of this, the measure or the watch list after planning stops the result until it's changed back.
+One folder holds one trial at a time. Changing any of this, the measure, the watch list or the groups after planning stops the result until it's changed back. Before the start you can plan again.
 
 ## business.csv
 
@@ -33,7 +33,7 @@ date,unit,segment,spend,qualified_leads,advice,advice_used
 - **`segment`** is optional: easy and hard, large and small, new and returning. Each unit stays in one segment. Segments are compared separately, so a shift toward easy work can't pass as progress.
 - **Then the columns** that `goal.toml` names in `top`, `bottom` and each watch `column`. Plain numbers, 0 or more, with no currency signs. Refunds go in their own column.
 - **`advice` and `advice_used`** count what the agent suggested and what people did with it. Only needed with `advice_used` in `trial.toml`.
-- **Empty means unknown, and 0 means none.** A unit that did nothing still needs a row with 0. Otherwise the tool asks where it went.
+- **Empty means unknown, and 0 means none.** A unit that did nothing still needs a row with 0. If more rows are missing in one group than in the other, there's no answer until they're filled in.
 
 Cover the trial and the same number of days before it. Planning works best with one more stretch of the same length before that, already settled.
 

@@ -5,7 +5,7 @@ Seeds are fixed, so a change in these numbers means the rules changed.
 
 import pytest
 
-from tests.simulate import Agent, World, verdicts
+from tests.simulate import TABLE, Agent, World, verdicts
 
 pytestmark = pytest.mark.integration
 GOALS, PROTECTED = 14, 6
@@ -62,6 +62,41 @@ def test_c10_labels_rarely_raise_a_false_alarm() -> None:
     new = Agent([0.9] * 22 + [0.8] * 8)
     found = verdicts(World(30, current, new, GROUPS), 200)
     assert found["Safe to trial"] >= 0.95
+
+
+@pytest.mark.parametrize(
+    ("name", "wrong"),
+    [
+        ("better, twelve groups of 5, none lost", "Your call"),
+        ("nothing changed, uneven costs, 8 cases", "Safe to trial"),
+    ],
+)
+def test_more_labels_and_rare_expensive_runs_add_few_false_alarms(
+    name: str, wrong: str
+) -> None:
+    """The bar is 5%. 300 comparisons can land a little above it by luck."""
+    assert verdicts(TABLE[name], 300).get(wrong, 0) <= 0.08
+
+
+@pytest.mark.parametrize(
+    ("name", "right", "at_least"),
+    [
+        ("better, all 6 protected cases fell to 75%", "Don't ship", 0.9),
+        ("better, all 10 protected cases fell to 75%", "Don't ship", 0.95),
+        ("8 labeled cases fell from 85% to 60%", "Your call", 0.8),
+    ],
+)
+def test_a_loss_spread_over_several_cases_is_usually_caught(
+    name: str, right: str, at_least: float
+) -> None:
+    """No single case falls far enough to be caught by itself."""
+    assert verdicts(TABLE[name], 300)[right] >= at_least
+
+
+def test_the_bar_for_a_gain_is_no_looser_than_the_rules_page_says() -> None:
+    """Allowing twice as much luck stays under 5% and still shows here."""
+    same = TABLE["nothing changed, 80%, 20 cases"]
+    assert verdicts(same, 1000).get("Safe to trial", 0) <= 0.025
 
 
 def test_l1_a_limit_broken_in_one_run_of_twenty_is_caught() -> None:

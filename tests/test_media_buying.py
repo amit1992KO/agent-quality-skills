@@ -1,5 +1,6 @@
 """The media-buying example, replayed offline from the model's saved replies."""
 
+import csv
 import json
 import shutil
 import subprocess
@@ -52,12 +53,30 @@ def test_new_answers_state_the_price_and_wait(copy: Path) -> None:
 
 @pytest.mark.parametrize("pair", ["v1 v2", "v1 v3", "v2 v3"])
 def test_the_page_shows_the_real_verdict(copy: Path, pair: str) -> None:
-    done = run(str(TOOL), "compare", *pair.split(), cwd=copy)
-    assert done.stdout.startswith("SAFE TO TRIAL"), done.stdout + done.stderr
+    done = run(str(TOOL), "compare", *pair.split(), "--json", cwd=copy)
+    found = json.loads(done.stdout)
+    old, new = pair.split()
     page = (EXAMPLE / "README.md").read_text(encoding="utf-8")
-    runs = next(line for line in done.stdout.splitlines() if " runs -> " in line)
-    before, after = runs.split("(")[0].split(" runs -> ")
-    assert f"{before.strip()} | {after.strip()}" in page
+    (row,) = [x for x in page.splitlines() if x.startswith(f"| `{old}` to `{new}` |")]
+    _, _, before, after, verdict, _ = (cell.strip() for cell in row.split("|"))
+    (check,) = found["checks"]
+    assert before == "{} of {}".format(*check["current"])
+    assert after == "{} of {}".format(*check["new"])
+    assert verdict.replace("*", "").split(",")[0] == found["verdict"]
+
+
+def test_the_page_shows_the_real_fresh_runs(copy: Path) -> None:
+    page = (EXAMPLE / "README.md").read_text(encoding="utf-8")
+    counts = []
+    for version in ("v1", "v2", "v3"):
+        with (copy / f"quality/runs/{version}-recheck.csv").open() as stream:
+            rows = [r for r in csv.DictReader(stream) if r["check"] == "right-move"]
+        assert len(rows) == 20 and {r["case"] for r in rows} == {"both-bad"}
+        counts.append(sum(int(row["value"]) for row in rows))
+    assert (
+        " | ".join(["| Right on `both-bad`, in 20 fresh runs", *map(str, counts)])
+        in page
+    )
 
 
 def test_the_right_answers_follow_the_owners_rule() -> None:

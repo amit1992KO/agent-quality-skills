@@ -80,20 +80,24 @@ cap-reached,protect,limits,Works today and must keep working
 ```
 
 - `role` is `goal` for a case the change should improve, or `protect` for one that works today and must keep working.
-- `group` is the kind of work or customer, such as refunds or deliveries. With labels, a group that got worse is named even when the average went up. Give each group at least three cases, and leave it empty if the cases are all alike.
+- `group` is the kind of work or customer, such as refunds or deliveries. With labels, a group that got worse is named even when the average went up. Give each group at least three cases and spell its label the same way each time. Leave it empty if the cases are all alike.
 - An optional `checks` column names the checks that fit a case. Blank means all of them. Limits always apply.
 
 ## runs/&lt;version&gt;.csv
 
-One row per case, run and check: `case,run,check,value`. Number each case's runs 1, 2, 3 and so on. A pass-fail value is `1`, `0` or empty. A number check takes a plain number. Extra columns are ignored, so a link to the saved output is welcome.
+One row per case, run and check: `case,run,check,value`. Number each case's runs 1, 2, 3 and so on. A pass-fail value is `1`, `0` or empty. A number check takes a plain number, measured by code or a person. An AI grader can only judge pass or fail. Extra columns are ignored, so a link to the saved output is welcome.
 
 Add later rounds to the same file as runs 6 to 10, then 11 to 15. Results that were already compared can't change without a new `lock`.
 
-Recheck files use the same columns, with runs numbered 1 to 20.
+Recheck files use the same columns, with runs numbered 1 to 20. Both versions need all 20.
 
 ## reviews.csv
 
-A person settles what an AI grader flagged: `version,case,run,check,value,by,why`. `0` confirms the problem and `1` clears it. Give their name in `by`.
+A person settles the **limits** an AI grader flagged: `version,case,run,check,value,by,why`. `0` confirms the violation and `1` clears it. Give their name in `by`.
+
+- For a fresh run, the version is the name of the recheck file, such as `v13-recheck`.
+- An answer belongs to one saved result. If the case is run again, a person reads it again.
+- Checks can't be reviewed. If the grader is often wrong about one, improve it and test it again, or have a person judge every run of both versions.
 
 ## graders.csv
 

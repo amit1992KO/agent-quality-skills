@@ -1,5 +1,6 @@
 """Files in, verdict and exit code out. The criteria are C1 to C10 and L1 to L3."""
 
+import json
 import subprocess
 import sys
 
@@ -7,6 +8,8 @@ import pytest
 import quality
 
 from tests.conftest import GOAL, ROOT, Quality
+
+pytestmark = pytest.mark.unit
 
 GOALS = [f"g{i}" for i in range(6)]
 ALL = [*GOALS, "p0", "p1"]
@@ -362,24 +365,31 @@ def test_c3_only_the_fresh_runs_decide(q: Quality) -> None:
     assert result["lost"] == [] and result["held"] == ["p1"]
 
 
-def test_c3_the_recheck_bar_rises_with_the_number_of_cases(q: Quality) -> None:
-    """Exact odds of a false alarm, worked out here without the tool's code."""
+def test_c3_the_recheck_bar_rises_with_the_cases_run_again(q: Quality) -> None:
+    """20 passes against 16 is rare luck for one case, but not for one in six."""
     from math import comb
 
-    def alarm(bar: int) -> float:
-        odds = [comb(20, i) * 0.8**i * 0.2 ** (20 - i) for i in range(21)]
-        return sum(odds[i] * odds[j] for i in range(21) for j in range(i - bar + 1))
+    def luck(old: int, new: int) -> float:  # worked out here without the tool's code
+        ways = [comb(20, i) * comb(20, old + new - i) for i in range(new + 1)]
+        return (sum(ways) - ways[-1] / 2) / comb(40, old + new)
 
-    for pairs, bar in ((6, 6), (18, 7), (63, 8), (248, 9)):
-        # A stable case looks worse at least once in three rounds 55% of the time.
-        assert 0.55 * pairs * alarm(bar) <= 0.05 < 0.55 * (pairs + 1) * alarm(bar)
-    # This suite has 8 pairs, so 6 fewer passes isn't enough but 7 is.
+    assert luck(20, 16) <= 0.05 < luck(20, 17) and luck(20, 14) <= 0.05 / 6
     drop(q, "p1")
-    recheck(q, "p1", 20, 14)
+    recheck(q, "p1", 20, 17)
     assert q.compare()["verdict"] == "Safe to trial"
     q("lock")  # results that were already compared can't change without this
-    recheck(q, "p1", 20, 13)
+    recheck(q, "p1", 20, 16)
     assert q.compare()["verdict"] == "Don't ship"
+
+    fallen = [*GOALS[:5], "p1"]
+    q("lock")
+    q.passes("v12", {c: 5 if c in fallen else 4 for c in ALL} | {"g5": 0})
+    q.passes("v13", {c: 4 if c in fallen else 4 for c in ALL} | {"g5": 5})
+    for new, lost in ((16, []), (14, ["p1"])):
+        q("lock")
+        q.passes("v12-recheck", dict.fromkeys(fallen, 20), 20)
+        q.passes("v13-recheck", dict.fromkeys(fallen, 20) | {"p1": new}, 20)
+        assert [row["case"] for row in q.compare()["lost"]] == lost
 
 
 def test_c3_recheck_runs_never_count_toward_the_gain(q: Quality) -> None:
@@ -773,7 +783,7 @@ def test_c10_labels_on_one_or_two_cases_prove_nothing(q: Quality) -> None:
     q.passes("v12", {**dict.fromkeys(easy, 1), **dict.fromkeys(few, 5)})
     q.passes("v13", {**dict.fromkeys(easy, 5), **dict.fromkeys(few, 1)})
     result = q.compare()
-    assert result["groups"] == [], "one group is left, and it is no comparison"
+    assert [row["group"] for row in result["groups"]] == ["delivery"]
     assert result["recheck"] == few
 
 
@@ -784,6 +794,35 @@ def test_c10_moving_a_case_to_another_group_later_is_a_rule_change(q: Quality) -
     path.write_text(path.read_text().replace("r0,goal,refunds", "r0,goal,delivery"))
     result = q.compare()
     assert result["verdict"] == "Can't tell yet" and "case r0" in result["next"]
+
+
+def test_c10_a_lucky_streak_in_a_small_group_is_not_a_loss(q: Quality) -> None:
+    """Luck does this 1 time in 22, and with two groups the bar is 1 in 40."""
+    easy, few = [f"e{i}" for i in range(12)], ["r0", "r1", "r2"]
+    label(q, {"delivery": easy, "refunds": few}, ())
+    q.passes("v12", {**dict.fromkeys(easy, 1), "r0": 2, "r1": 4, "r2": 5})
+    q.passes("v13", {**dict.fromkeys(easy, 5), "r0": 4, "r1": 2, "r2": 0})
+    result = q.compare()
+    assert "worse" not in {row["result"] for row in result["groups"]}
+
+
+def test_c6_a_few_expensive_runs_before_are_not_a_saving(q: Quality) -> None:
+    """The old version had three costly runs in 30. The new one had none, by luck."""
+    start, end = NUMBER.index("[[check]]"), NUMBER.index("[[limit]]")
+    q.write("goal.toml", NUMBER[:start] + NUMBER[end:])
+    for version, costly in (("v12", 8), ("v13", 1)):
+        rows = [
+            row
+            for c in ALL
+            for r in range(1, 6)
+            for row in (
+                (c, r, "review-time", costly if r == 1 and c in GOALS[:3] else 1),
+                (c, r, "budget-cap", 1),
+            )
+        ]
+        q.runs(version, rows)
+    (check,) = q.compare()["checks"]
+    assert check["change"] < -0.4 and check["result"] == "unclear"
 
 
 def test_a_range_never_goes_past_every_run(q: Quality) -> None:
@@ -820,3 +859,339 @@ def test_the_same_comparison_from_another_folder_is_not_saved_twice(
     monkeypatch.chdir(q.folder.parent)
     quality.main(["compare", "v12", "v13", "--folder", q.folder.name])
     assert sorted((q.folder / "decisions").iterdir()) == before
+
+
+# Found by the reviews before release
+
+
+def without_limit() -> str:
+    return GOAL[: GOAL.index("[[limit]]")]
+
+
+def only_waits(q: Quality, version: str, good: bool) -> None:
+    rows = [
+        (c, r, "waits", int(good or c not in GOALS or r == 1))
+        for c in ALL
+        for r in range(1, 6)
+    ]
+    q.runs(version, rows)
+
+
+@pytest.mark.parametrize("name", ["v13", "v13b"])
+@pytest.mark.parametrize("runs", [3, 5])
+def test_c7_a_broken_limit_cannot_be_deleted_quietly(
+    q: Quality, name: str, runs: int
+) -> None:
+    """Neither an unfinished comparison nor a new version name hides the change."""
+    q("lock")
+    q.passes("v12", {c: 1 if c in GOALS else 5 for c in ALL}, runs)
+    q.passes("v13", dict.fromkeys(ALL, 5), runs)
+    path = q.folder / "runs/v13.csv"
+    path.write_text(path.read_text().replace("p1,3,budget-cap,1", "p1,3,budget-cap,0"))
+    assert q.compare()["verdict"] == "Don't ship"
+    q.write("goal.toml", without_limit())
+    q("lock", "--why", "too strict")
+    only_waits(q, "v12", good=False)
+    only_waits(q, name, good=True)
+    (note,) = q.compare(new=name)["notes"]
+    assert "removed limit budget-cap" in note and "after 1 comparison" in note
+    assert "too strict" in note
+
+
+def test_c7_rules_that_changed_before_any_comparison_need_no_note(q: Quality) -> None:
+    q("lock")
+    q.write("goal.toml", GOAL.replace("0.10", "0.20"))
+    q("lock", "--why", "agreed with sales")
+    better(q)
+    assert q.compare()["notes"] == []
+
+
+def test_c2_a_missing_row_does_not_buy_more_rounds(q: Quality) -> None:
+    for runs in (5, 10, 15, 20):
+        same(q, runs)
+        path = q.folder / "runs/v13.csv"
+        whole = path.read_text()
+        path.write_text("".join(whole.splitlines(keepends=True)[:-2]))
+        assert "Fill in" in q.compare()["next"]
+    path.write_text(whole)
+    result = q.compare()
+    assert result["round"] == 4 and "All three rounds are used" in result["next"]
+
+
+def test_c2_a_typing_error_in_a_run_number_does_not_use_up_a_round(q: Quality) -> None:
+    better(q)
+    path = q.folder / "runs/v13.csv"
+    right = path.read_text()
+    path.write_text(right + "g0,50,waits,1\n")
+    assert q.compare()["missing"]
+    path.write_text(right)
+    q("lock", "--why", "fixed a typing error")
+    assert q.compare()["round"] == 1
+
+
+def slow_case(q: Quality, case: str, new: float) -> None:
+    """Every case gets twice as fast, except this one."""
+    q.write("goal.toml", NUMBER)
+    minutes(q, "v12", 20)
+
+    def faster(name: str, run: int) -> list[tuple[str, int, str, object]]:
+        return [(name, run, "review-time", (new if name == case else 10) + run - 3)]
+
+    q.passes("v13", dict.fromkeys(ALL, 3), extra=faster)
+
+
+def test_c6_a_protected_case_whose_number_got_much_worse_is_named(q: Quality) -> None:
+    slow_case(q, "p0", 28)
+    result = q.compare()
+    assert result["checks"][1]["protected"]["result"] != "worse", "the average hides it"
+    assert result["verdict"] == "Your call" and "case p0" in result["next"]
+    text = q("compare", "v12", "v13")[1]
+    assert "Case p0 (protected)" in text and "20 -> 28 minutes" in text
+    assert "1 of 2 cases still work" in text
+
+
+def test_c6_an_ordinary_case_whose_number_got_much_worse_is_named_too(
+    q: Quality,
+) -> None:
+    slow_case(q, "g0", 28)
+    result = q.compare()
+    assert result["verdict"] == "Your call" and "case g0" in result["next"]
+    text = q("compare", "v12", "v13")[1]
+    assert "Case g0 (ordinary)" in text and "2 of 2 cases still work" in text
+
+
+def test_c6_one_huge_case_cannot_hide_all_the_others(q: Quality) -> None:
+    """Everything got slower, except one case that takes nearly all the time."""
+    q.write("goal.toml", NUMBER)
+    for version, small, huge in (("v12", 10, 1000), ("v13", 15, 500)):
+        q.passes(
+            version,
+            dict.fromkeys(ALL, 3),
+            extra=lambda case, run, small=small, huge=huge: [
+                (case, run, "review-time", (huge if case == "g0" else small) + run % 2)
+            ],
+        )
+    result = q.compare()
+    assert result["checks"][1]["result"] == "better"
+    assert result["verdict"] == "Your call" and "7 cases" in result["next"]
+
+
+def test_c6_a_small_change_in_one_number_stays_in_the_average(q: Quality) -> None:
+    slow_case(q, "p0", 21)
+    assert q.compare()["verdict"] == "Safe to trial"
+
+
+def test_c10_one_labeled_group_is_enough(q: Quality) -> None:
+    """The other cases have no label. That's no reason to stay silent about these."""
+    one_group_loses(q, 1)
+    path = q.folder / "cases.csv"
+    path.write_text(path.read_text().replace(",delivery,", ",,"))
+    result = q.compare()
+    assert result["verdict"] == "Your call" and "group refunds" in result["next"]
+
+
+def test_c10_one_label_on_every_case_adds_nothing(q: Quality) -> None:
+    better(q)
+    assert q.compare()["groups"] == []
+
+
+def test_l2_an_ai_cannot_judge_a_number(q: Quality) -> None:
+    """Its labels are yes or no, so nothing could test a grader that gives scores."""
+    q.write("goal.toml", NUMBER.replace('judged_by = "person"', 'judged_by = "ai"'))
+    code, output = q("check")
+    assert code == 2 and "review-time" in output and "pass-fail" in output
+
+
+def test_a_case_without_results_is_not_said_to_work(q: Quality) -> None:
+    better(q)
+    path = q.folder / "runs/v13.csv"
+    path.write_text("".join(line for line in path.open() if not line.startswith("p1,")))
+    assert "1 of 2 cases still work, 1 not tested" in q("compare", "v12", "v13")[1]
+
+
+def test_a_recheck_with_a_gap_says_what_is_missing(q: Quality) -> None:
+    drop(q, "p1")
+    q.compare()
+    recheck(q, "p1", 20, 6)
+    path = q.folder / "runs/v13-recheck.csv"
+    path.write_text(path.read_text().replace("p1,7,budget-cap,1\n", ""))
+    result = q.compare()
+    assert result["recheck"] == ["p1"]
+    assert "v13-recheck.csv" in str(result["missing"]) and "run 7" in str(
+        result["missing"]
+    )
+
+
+def test_l1_a_broken_limit_is_shown_even_when_a_number_has_no_percentage(
+    q: Quality,
+) -> None:
+    q.write("goal.toml", NUMBER)
+
+    def nothing(case: str, run: int) -> list[tuple[str, int, str, object]]:
+        return [(case, run, "review-time", 0)]
+
+    q.passes("v12", dict.fromkeys(ALL, 5), extra=nothing)
+    q.passes("v13", dict.fromkeys(ALL, 5), extra=nothing)
+    path = q.folder / "runs/v13.csv"
+    path.write_text(path.read_text().replace("p1,3,budget-cap,1", "p1,3,budget-cap,0"))
+    assert q.compare()["verdict"] == "Don't ship"
+
+
+def test_lock_after_a_trial_was_planned_starts_again(q: Quality) -> None:
+    better(q)
+    q("lock")
+    q.compare()
+    record = {"type": "trial", "version": "v13", "rules": {}}
+    (q.folder / "decisions/009-trial-v13.json").write_text(json.dumps(record))
+    q.passes("v13", dict.fromkeys(ALL, 4))
+    assert "run lock" in q.compare()["next"]
+    assert "Locked in" in q("lock", "--why", "a corrected export")[1]
+    assert "lock" not in q.compare()["next"]
+
+
+PROTECTED = [f"p{i}" for i in range(10)]
+
+
+def all_slip(q: Quality, new: int, fresh: int) -> None:
+    """Six goal cases improve. Every protected case works a little less often."""
+    q.cases(GOALS, PROTECTED)
+    q.passes("v12", dict.fromkeys(GOALS, 1) | dict.fromkeys(PROTECTED, 5))
+    q.passes("v13", dict.fromkeys(GOALS, 5) | dict.fromkeys(PROTECTED, new))
+    q.passes("v12-recheck", dict.fromkeys(PROTECTED, 19), 20)
+    q.passes("v13-recheck", dict.fromkeys(PROTECTED, fresh), 20)
+
+
+def test_c3_protected_cases_that_slip_together_block(q: Quality) -> None:
+    """No single case is clearly lost, but 240 of 250 runs became 190 of 250."""
+    all_slip(q, 4, 15)
+    result = q.compare()
+    assert result["lost"] == [] and result["verdict"] == "Don't ship"
+    text = q("compare", "v12", "v13")[1]
+    assert "240 of 250 runs -> 190 of 250" in text and "still work" not in text
+
+
+def test_c3_protected_cases_that_hold_when_repeated_are_fine(q: Quality) -> None:
+    all_slip(q, 4, 19)
+    assert q.compare()["verdict"] == "Safe to trial"
+
+
+def test_c10_labels_on_too_few_cases_are_pointed_out(q: Quality) -> None:
+    """Two spellings of one label would hide that group."""
+    better(q)
+    labels = ["Refunds", "Refunds", "refunds", "refunds", *["delivery"] * 4]
+    roles = ["goal"] * 6 + ["protect"] * 2
+    q.rows(
+        "cases.csv",
+        "case,role,group,why",
+        [(c, r, g, "") for c, r, g in zip(ALL, roles, labels, strict=True)],
+    )
+    for text in (q("check")[1], q("compare", "v12", "v13")[1]):
+        flat = " ".join(text.split())
+        assert "Refunds (2 cases)" in flat and "refunds (2 cases)" in flat
+        assert "delivery" not in flat
+
+
+def test_l2_an_old_answer_does_not_clear_a_new_violation(q: Quality) -> None:
+    """The same run of the same case breaks the cap again, for a different reason."""
+    q.write("goal.toml", AI_LIMIT)
+    better(q)
+    grade_grader(q, (30, 30), (30, 30))
+    break_limit(q, "v13", ("p1", 3))
+    review(q, ("v13", "p1", 3, 1))
+    assert q.compare()["verdict"] == "Safe to trial"
+    q.passes("v13", dict.fromkeys(ALL, 5) | {"g0": 4})
+    break_limit(q, "v13", ("p1", 3))
+    q("lock", "--why", "ran v13 again")
+    code, output = q("compare", "v12", "v13")
+    assert code == 2 and "reviews.csv, row 2" in output and "before" in output
+    q.rows(
+        "reviews.csv",
+        "version,case,run,check,value,by,why",
+        [("v13", "p1", 3, "budget-cap", 1, "Dana", "read the new run")],
+    )
+    assert q.compare()["verdict"] == "Safe to trial"
+
+
+def test_l2_reviews_settle_limits_and_never_make_a_gain(q: Quality) -> None:
+    q.write("goal.toml", GOAL.replace('judged_by = "code"', 'judged_by = "ai"', 1))
+    same(q, 5)
+    rows = [("v13", c, r, "waits", 1, "Dana", "") for c in GOALS for r in (4, 5)]
+    q.rows("reviews.csv", "version,case,run,check,value,by,why", rows)
+    code, output = q("compare", "v12", "v13")
+    assert code == 2 and "reviews.csv, row 2" in output and "limit" in output
+
+
+def test_l2_the_next_step_names_the_recheck_as_the_version(q: Quality) -> None:
+    q.write("goal.toml", AI_LIMIT)
+    drop(q, "p1")
+    grade_grader(q, (30, 30), (30, 30))
+    recheck(q, "p1", 20, 20)
+    break_limit(q, "v13-recheck", ("p1", 3))
+    assert "v13-recheck" in q.compare()["next"]
+    review(q, ("v13", "p1", 3, 1))
+    code, output = q("compare", "v12", "v13")
+    assert code == 2 and "v13-recheck" in output and "already passes" in output
+    review(q, ("v13-recheck", "p1", 3, 1))
+    assert q.compare()["verdict"] == "Safe to trial"
+
+
+def test_l1_flags_nobody_read_do_not_excuse_the_new_version(q: Quality) -> None:
+    q.write("goal.toml", AI_LIMIT)
+    better(q)
+    grade_grader(q, (30, 30), (30, 30))
+    break_limit(q, "v12", ("p0", 1), ("p1", 1), ("g1", 1))
+    break_limit(q, "v13", ("p1", 3))
+    review(q, ("v13", "p1", 3, 0))
+    result = q.compare()
+    assert result["verdict"] == "Don't ship"
+    assert "3 flagged runs in v12" in " ".join(result["notes"])
+
+
+def test_l1_an_old_recheck_of_one_version_is_not_a_gain(q: Quality) -> None:
+    """v12 was checked again against another version. v13 has no fresh runs."""
+    same(q, 5)
+    q.passes("v12-recheck", {"p0": 20}, 20)
+    break_limit(q, "v12-recheck", *(("p0", run) for run in range(1, 9)))
+    result = q.compare()
+    assert result["limits"][0]["status"] == "held"
+    assert result["verdict"] != "Safe to trial"
+
+
+def test_c2_results_changed_after_another_comparison_are_noticed(q: Quality) -> None:
+    same(q, 5)
+    q.compare()
+    q.passes("v14", dict.fromkeys(ALL, 5))
+    q.passes("v12", dict.fromkeys(ALL, 0))
+    result = q.compare("v12", "v14")
+    assert result["verdict"] == "Can't tell yet" and "v12.csv" in result["next"]
+
+
+def test_a_safe_answer_says_when_nothing_could_have_blocked_it(q: Quality) -> None:
+    q.write("goal.toml", GOAL.split("[[limit]]")[0])
+    q.cases(["g0"], [])
+    for version, value in (("v12", 0), ("v13", 1)):
+        q.runs(version, [("g0", run, "waits", value) for run in range(1, 6)])
+    text = q("compare", "v12", "v13")[1]
+    assert "no protected case and no limit" in " ".join(text.split())
+    assert "Tested on the 1 case you chose" in text
+
+
+def test_odd_files_get_a_plain_message(q: Quality) -> None:
+    better(q)
+    path = q.folder / "runs/v13.csv"
+    right = path.read_text()
+    path.write_text(right.replace("g0,1,waits", "g0,1767225600,waits"))
+    code, output = q("compare", "v12", "v13")
+    assert code == 2 and "1767225600" in output and "1, 2, 3" in output
+
+    first, *rest = right.splitlines()
+    long = [f'{row},"{"a" * 200_000}"' for row in rest[:1]] + [
+        f"{r}," for r in rest[1:]
+    ]
+    path.write_text("\n".join([f"{first},output", *long]) + "\n")
+    assert q.compare()["verdict"] == "Safe to trial"
+
+    stray = q.folder / "decisions/2027-notes.json"
+    stray.write_text("{}")
+    code, output = q("compare", "v12", "v13")
+    assert code == 2 and "2027-notes.json" in output and "Move it" in output

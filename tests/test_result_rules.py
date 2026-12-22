@@ -6,10 +6,9 @@ is read twice, once early and once when everything has settled. Either answer co
 
 import pytest
 
-from tests.simulate_trials import World, credited, share, trials
+from tests.simulate_trials import NOTHING, SEASON, World, credited, share, trials
 
 pytestmark = pytest.mark.integration
-SEASON = 0.8  # everyone gets 20% cheaper
 
 
 def ever_credited(world: World, count: int) -> float:
@@ -17,20 +16,13 @@ def ever_credited(world: World, count: int) -> float:
     return share(found, lambda looks: any(credited(look) for look in looks[1:]))
 
 
-@pytest.mark.parametrize(
-    "world",
-    [
-        World(season=SEASON),
-        World(easier=4),
-        World(units=16, easier=3, season=SEASON),
-        World(sizes=1.5, season=SEASON),
-        World(units=10, sizes=1.5, season=SEASON),
-        World(ratio=False, sizes=1.5, season=SEASON),
-    ],
-    ids=["season", "easier mix", "small", "a few giants", "tiny", "no bottom"],
-)
-def test_r1_an_agent_that_did_nothing_is_rarely_credited(world: World) -> None:
-    assert ever_credited(world, 300) <= 0.05
+@pytest.mark.parametrize("name", NOTHING)
+def test_r1_an_agent_that_did_nothing_is_rarely_credited(name: str) -> None:
+    assert ever_credited(NOTHING[name], 300) <= 0.05
+
+
+def test_r1_no_bottom_number_is_as_safe() -> None:
+    assert ever_credited(World(ratio=False, sizes=1.5, season=SEASON), 300) <= 0.05
 
 
 def test_r1_control_a_before_and_after_look_is_fooled() -> None:
@@ -55,7 +47,6 @@ def test_r5_uneven_help_is_missed_more_often_and_never_credited_wrongly() -> Non
         for u in (0.0, 0.6)
     )
     assert uneven <= even - 0.2
-    assert ever_credited(World(uneven=0.6), 300) <= 0.05
 
 
 def test_r5_a_change_of_the_stated_size_is_found_about_four_times_in_five() -> None:
