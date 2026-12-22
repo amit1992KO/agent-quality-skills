@@ -14,13 +14,14 @@ The same word means the same thing in every skill, file and message.
 | Case | One situation, with a reason for including it | The opening time is disputed |
 | Goal case | A case the change should improve | An early opening was published |
 | Protected case | A case that works today and must keep working | The library is closed |
-| Group | Cases about the same kind of work or customer, so a loss among them shows | Early openings and disputed times |
+| Group of cases | Cases about the same kind of work or customer, so a loss among them shows | Early openings and disputed times |
 | Run | One attempt at one case by one version | The new version answers `disputed` once |
 | Recheck | Fresh runs of a case that got worse, to rule out bad luck | 20 more runs of `disputed` |
 | Lock | A saved copy of the rules, so later changes are visible | `decisions/001-plan.json` |
 | Unknown | The evidence needed to judge is missing. It counts neither for nor against. | The reply was never recorded |
 | Trial | Using the new version on part of the real work for a set time | Half the branches, for four weeks |
 | Unit | What gets the new version or doesn't | One branch |
+| Group in a trial | The units with the new version, or the ones without it | The six branches that try it |
 | Segment | Units that are alike and are compared with each other | Large and small branches |
 | Settled | Enough time has passed for a business result to be final | 30 days after the visit |
 
@@ -29,7 +30,7 @@ The same word means the same thing in every skill, file and message.
 | Verdict | Meaning | Name in version 0.1 |
 | --- | --- | --- |
 | Safe to trial | A real gain, nothing lost, every limit held | `promising` |
-| Don't ship | A limit broke or a protected case stopped working | `reject` |
+| Don't ship | A limit broke, or protected cases stopped working | `reject` |
 | Your call | A real gain and a real loss, such as one group doing worse. The owner weighs them. | none |
 | No worthwhile gain | It isn't better by the amount agreed as worthwhile | `insufficient_gain` |
 | Can't tell yet | Something is missing. `Next` says what. | `inconclusive` |
@@ -50,7 +51,7 @@ The same word means the same thing in every skill, file and message.
 | Unlikely | Little difference between the groups |
 | Unknown | No other group, or people ignored the agent's advice |
 
-**At a cost** is added when a watch measure went past its limit.
+**At a cost** is added when a watch measure went past its limit, whatever the main number did. **The agent not really tested** is added when people set its advice aside.
 
 ## What an agent knew
 

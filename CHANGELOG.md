@@ -11,7 +11,8 @@ The skills now follow one path, from a business goal to a proven result. [Why](d
 - **result-check** plans a fair trial, then says whether the business number moved and whether the agent did it.
 - **Plugins** for Claude Code and Codex.
 - Several runs per case, rechecks for cases that look broken, and limits that one violation breaks.
-- **Groups of cases.** A better average can't hide that one kind of customer lost.
+- **A better average can't hide a loss.** Labeled groups, protected cases taken together, and single cases that got much more expensive are each judged on their own.
+- **Tables you can print yourself.** `tests/simulate.py` and `tests/simulate_trials.py` show how often each answer is wrong.
 - **Skill tests** with and without the plugin, with [every score](evals/README.md).
 - **A media-buying example** with real answers from a model.
 - The requirement checker reports requirements written as headings, table rows and numbered lines. It used to skip them.
