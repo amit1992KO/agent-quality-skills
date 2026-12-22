@@ -19,7 +19,10 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-import quality
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1] / "skills/ship-check/scripts")
+)
+import quality  # noqa: E402
 
 GOAL = """\
 goal = "invented"

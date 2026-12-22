@@ -18,7 +18,7 @@ An audit of version 0.1 found that the method was sound and hard to use on a rea
 
 **Never call a case broken from the runs that raised the suspicion.** With 100 cases a few always look worse. So a drop asks for 20 fresh runs, and only those decide. Losses are judged by an exact count of what luck could do. Fixed bars, our first version, blamed unstable cases wrongly in up to 24% of simulations and missed more real losses.
 
-**Name who lost.** With labeled cases, each check is also judged inside every group. A group that got worse is the owner's call, even when the average rose. So is one case whose cost or other number got clearly worse. These bars are easier to reach than the bar for a gain. The price is a needless question to the owner in up to 6% of comparisons with twelve groups.
+**Name who lost.** With labeled cases, each check is also judged inside every group. A group that got worse is the owner's call, even when the average rose. So is one case whose cost or other number got clearly worse. These bars are easier to reach than the bar for a gain. The price is a needless question to the owner in up to 4% of comparisons with twelve groups. We could have caught more. With a looser bar, a single protected case that slips from 95% to 70% is caught 44% of the time instead of 35%, and needless questions rise to 6%. People stop reading a warning that is often wrong, so we kept those under 5%.
 
 **Protected cases also count together.** Ten protected cases that each slip from 95% to 75% are a real loss, and none of them proves it alone. An earlier version called that safe in two comparisons out of three.
 

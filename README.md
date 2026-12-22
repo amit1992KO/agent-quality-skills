@@ -124,11 +124,11 @@ We tested the rules on simulated agents, following the tool's own instructions f
 
 | If the truth is | You get | How often |
 | --- | --- | --- |
-| Nothing changed | A wrong *Safe to trial* | 0 to 2.4% |
-| One protected case broke, from 95% to 30% | *Don't ship* | 97 to 99% |
+| Nothing changed | A wrong *Safe to trial* | 0 to 2.5% |
+| One protected case broke, from 95% to 30% | *Don't ship* | 96 to 98% |
 | Much better, from 60% to 85% | *Safe to trial* | 99% |
 | Slightly better, from 60% to 70% | *Can't tell yet* | 51% |
-| Better, but one protected case slipped from 95% to 70% | A wrong *Safe to trial* | 56% |
+| Better, but one protected case slipped from 95% to 70% | A wrong *Safe to trial* | 65% |
 
 The last two rows are the honest cost. Small gains need more cases, and the tool says so instead of guessing. Small losses can slip through, so start with a trial you can undo. [How the rules work](skills/ship-check/references/rules.md)
 

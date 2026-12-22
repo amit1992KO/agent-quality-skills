@@ -373,7 +373,7 @@ def test_c3_the_recheck_bar_rises_with_the_cases_run_again(q: Quality) -> None:
         ways = [comb(20, i) * comb(20, old + new - i) for i in range(new + 1)]
         return (sum(ways) - ways[-1] / 2) / comb(40, old + new)
 
-    assert luck(20, 16) <= 0.05 < luck(20, 17) and luck(20, 14) <= 0.05 / 6
+    assert luck(20, 16) <= 0.03 < luck(20, 17) and luck(20, 13) <= 0.03 / 6
     drop(q, "p1")
     recheck(q, "p1", 20, 17)
     assert q.compare()["verdict"] == "Safe to trial"
@@ -385,7 +385,7 @@ def test_c3_the_recheck_bar_rises_with_the_cases_run_again(q: Quality) -> None:
     q("lock")
     q.passes("v12", {c: 5 if c in fallen else 4 for c in ALL} | {"g5": 0})
     q.passes("v13", {c: 4 if c in fallen else 4 for c in ALL} | {"g5": 5})
-    for new, lost in ((16, []), (14, ["p1"])):
+    for new, lost in ((16, []), (13, ["p1"])):
         q("lock")
         q.passes("v12-recheck", dict.fromkeys(fallen, 20), 20)
         q.passes("v13-recheck", dict.fromkeys(fallen, 20) | {"p1": new}, 20)
@@ -918,6 +918,39 @@ def test_c2_a_missing_row_does_not_buy_more_rounds(q: Quality) -> None:
     assert result["round"] == 4 and "All three rounds are used" in result["next"]
 
 
+def test_c2_comparing_a_half_filled_round_does_not_use_up_another(q: Quality) -> None:
+    same(q, 5)
+    q.compare()
+    path = q.folder / "runs/v13.csv"
+    for runs in (7, 8):
+        same(q, runs)
+        lines = path.read_text().splitlines(keepends=True)
+        path.write_text("".join(lines[:-2]))
+        found = q.compare()
+        assert "Fill in" in found["next"] and found["round"] == 2
+    for number in (2, 3):
+        same(q, 5 * number)
+        assert q.compare()["round"] == number
+
+
+def test_c7_every_change_since_every_comparison_is_named(q: Quality) -> None:
+    """The first plan had no limit, so removing it later must still show."""
+    q.write("goal.toml", without_limit())
+    q("lock")
+    only_waits(q, "v12", good=False)
+    only_waits(q, "v13", good=True)
+    q.compare()
+    q.write("goal.toml", GOAL.replace("0.10", "0.20"))
+    q("lock")
+    q.passes("v14", dict.fromkeys(ALL, 5))
+    q.compare(new="v14")
+    q.write("goal.toml", without_limit().replace("0.10", "0.20"))
+    q("lock")
+    only_waits(q, "v15", good=True)
+    (note,) = q.compare(new="v15")["notes"]
+    assert "removed limit budget-cap" in note and "changed check waits" in note
+
+
 def test_c2_a_typing_error_in_a_run_number_does_not_use_up_a_round(q: Quality) -> None:
     better(q)
     path = q.folder / "runs/v13.csv"
@@ -929,15 +962,19 @@ def test_c2_a_typing_error_in_a_run_number_does_not_use_up_a_round(q: Quality) -
     assert q.compare()["round"] == 1
 
 
-def slow_case(q: Quality, case: str, new: float) -> None:
+def slow_case(q: Quality, case: str, new: float, before: float = 20) -> None:
     """Every case gets twice as fast, except this one."""
     q.write("goal.toml", NUMBER)
-    minutes(q, "v12", 20)
+    for version, usual, this in (("v12", 20, before), ("v13", 10, new)):
 
-    def faster(name: str, run: int) -> list[tuple[str, int, str, object]]:
-        return [(name, run, "review-time", (new if name == case else 10) + run - 3)]
+        def row(
+            name: str, run: int, usual: float = usual, this: float = this
+        ) -> list[tuple[str, int, str, object]]:
+            average = this if name == case else usual
+            spread = run - 3 if average else 0
+            return [(name, run, "review-time", average + spread)]
 
-    q.passes("v13", dict.fromkeys(ALL, 3), extra=faster)
+        q.passes(version, dict.fromkeys(ALL, 3), extra=row)
 
 
 def test_c6_a_protected_case_whose_number_got_much_worse_is_named(q: Quality) -> None:
@@ -974,6 +1011,18 @@ def test_c6_one_huge_case_cannot_hide_all_the_others(q: Quality) -> None:
     result = q.compare()
     assert result["checks"][1]["result"] == "better"
     assert result["verdict"] == "Your call" and "7 cases" in result["next"]
+
+
+def test_c6_a_number_that_was_zero_can_still_get_worse(q: Quality) -> None:
+    slow_case(q, "p0", 28, before=0)
+    result = q.compare()
+    assert result["verdict"] == "Your call" and "p0" in result["next"]
+    assert "0 -> 28" in q("compare", "v12", "v13")[1]
+
+
+def test_c6_a_number_that_stays_zero_is_fine(q: Quality) -> None:
+    slow_case(q, "p0", 0, before=0)
+    assert q.compare()["verdict"] == "Safe to trial"
 
 
 def test_c6_a_small_change_in_one_number_stays_in_the_average(q: Quality) -> None:

@@ -33,7 +33,7 @@ date,unit,segment,spend,qualified_leads,advice,advice_used
 - **`segment`** is optional: easy and hard, large and small, new and returning. Each unit stays in one segment. Segments are compared separately, so a shift toward easy work can't pass as progress.
 - **Then the columns** that `goal.toml` names in `top`, `bottom` and each watch `column`. Plain numbers, 0 or more, with no currency signs. Refunds go in their own column.
 - **`advice` and `advice_used`** count what the agent suggested and what people did with it. Only needed with `advice_used` in `trial.toml`.
-- **Empty means unknown, and 0 means none.** A unit that did nothing still needs a row with 0. If more rows are missing in one group than in the other, there's no answer until they're filled in.
+- **Empty means unknown, and 0 means none.** A unit that did nothing still needs a row with 0. If a group is missing many more rows in one period than in the other, there's no answer until they're filled in. Weekdays on which nobody ever has a row don't count.
 
 Cover the trial and the same number of days before it. Planning works best with one more stretch of the same length before that, already settled.
 

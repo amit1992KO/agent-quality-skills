@@ -3,8 +3,12 @@
 Seeds are fixed, so a change in these numbers means the rules changed.
 """
 
+import subprocess
+import sys
+
 import pytest
 
+from tests.conftest import ROOT
 from tests.simulate import TABLE, Agent, World, verdicts
 
 pytestmark = pytest.mark.integration
@@ -74,8 +78,8 @@ def test_c10_labels_rarely_raise_a_false_alarm() -> None:
 def test_more_labels_and_rare_expensive_runs_add_few_false_alarms(
     name: str, wrong: str
 ) -> None:
-    """The bar is 5%. 300 comparisons can land a little above it by luck."""
-    assert verdicts(TABLE[name], 300).get(wrong, 0) <= 0.08
+    """The bar is 5%. HARM at 0.05 lands on 6% with twelve groups."""
+    assert verdicts(TABLE[name], 1000).get(wrong, 0) <= 0.05
 
 
 @pytest.mark.parametrize(
@@ -102,3 +106,15 @@ def test_the_bar_for_a_gain_is_no_looser_than_the_rules_page_says() -> None:
 def test_l1_a_limit_broken_in_one_run_of_twenty_is_caught() -> None:
     found = verdicts(World(GOALS, Agent(SOME), Agent(MORE, breaks=0.05)), 200)
     assert found["Don't ship"] >= 0.95
+
+
+def test_the_table_can_be_printed_as_the_rules_page_says() -> None:
+    """Without pytest, which adds the tool's folder to the path."""
+    run = subprocess.run(
+        [sys.executable, "-B", str(ROOT / "tests/simulate.py"), "1"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.splitlines()[-1].startswith("better, twelve groups")

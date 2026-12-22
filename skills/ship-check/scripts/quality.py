@@ -54,9 +54,11 @@ GROUP = 3  # cases in a group. With fewer, one odd case would speak for the grou
 # The chance of a lucky gain in one round. In simulations, an unchanged agent then
 # looks better in about 2% of comparisons, even after three rounds.
 LUCK = 0.0082
-# The chance of a false alarm that some case or some group got worse. It is higher than
-# LUCK because one question too many costs less than missing a loss.
-HARM = 0.05
+# The chance of a false alarm in each place that looks for a loss: the cases that were
+# run again, the groups, the protected cases together. All of them stay under 5% in
+# simulations. It is higher than LUCK because one question too many costs less than
+# missing a loss.
+HARM = 0.03
 
 
 class FileProblem(Exception):
@@ -1069,19 +1071,26 @@ def change_in_number(
     if old <= 0:
         raise ValueError
     ratio = new / old
+    margin = margin_of(pairs, z, max(1.0, ratio**2)) / old
+    return ratio - 1, ratio - 1 - margin, ratio - 1 + margin
+
+
+def margin_of(
+    pairs: Sequence[tuple[list[float], list[float]]], z: float, weight: float = 1.0
+) -> float:
+    """How far luck could move the difference between two averages."""
     parts = [
-        (weight * variance(values) / len(values), len(values))
+        (w * variance(values) / len(values), len(values))
         for pair in pairs
-        for values, weight in zip(pair, (max(1.0, ratio**2), 1.0), strict=True)
+        for values, w in zip(pair, (weight, 1.0), strict=True)
         if len(values) > 1
     ]
-    margin = 0.0
-    if z and parts:
-        # Few runs say little about their own spread, so the range gets wider.
-        free = min(freedom(parts), 200)
-        reached = reach(2 * NormalDist().cdf(z) - 1, free)
-        margin = reached * math.sqrt(sum(s for s, _ in parts)) / len(pairs) / old
-    return ratio - 1, ratio - 1 - margin, ratio - 1 + margin
+    if not z or not parts:
+        return 0.0
+    # Few runs say little about their own spread, so the range gets wider.
+    free = min(freedom(parts), 200)
+    reached = reach(2 * NormalDist().cdf(z) - 1, free)
+    return reached * math.sqrt(sum(s for s, _ in parts)) / len(pairs)
 
 
 def measure(check: Check, pairs: Sequence, z: float) -> Json:
@@ -1160,13 +1169,25 @@ def judge_case_numbers(
     z = 0.0 if goal.repeatable else NormalDist().inv_cdf(1 - HARM / max(1, len(pairs)))
     rows = []
     for check, case, pair in pairs:
-        with suppress(ValueError):  # an average of 0 has no percentage
-            if all(pair):
-                row = measure(check, [pair], z)
-                if row["result"] == "worse" and abs(row["change"]) >= check.worthwhile:
-                    named = {"check": check.id, "case": case, "role": cases[case].role}
-                    rows.append(named | row)
-    return sorted(rows, key=lambda row: -abs(row["change"]))
+        if not all(pair):
+            continue
+        old_average, new_average = map(fmean, pair)
+        if old_average > 0:
+            row = measure(check, [pair], z)
+            worse = row["result"] == "worse" and abs(row["change"]) >= check.worthwhile
+        else:
+            # A change from 0 has no percentage, so any clear one counts.
+            rise = new_average - old_average
+            gap = rise if check.better == "lower" else -rise
+            worse = gap > margin_of([pair], z)
+            row = {"current": old_average, "new": new_average, "change": None}
+            row |= {"low": None, "high": None, "result": "worse"}
+        if worse:
+            named = {"check": check.id, "case": case, "role": cases[case].role}
+            rows.append(named | row)
+    from_zero = [row for row in rows if row["change"] is None]
+    others = [row for row in rows if row["change"] is not None]
+    return from_zero + sorted(others, key=lambda row: -abs(row["change"]))
 
 
 def judge_protected_together(
@@ -1618,9 +1639,11 @@ def look_back(
     }
     if changed := [r for r in related if before.get(r["plan"])]:
         names = sorted({f"{r['current']} with {r['new']}" for r in changed})
+        # A limit added and removed again only shows next to the plan that had it.
+        changes = dict.fromkeys(c for r in changed for c in before[r["plan"]])
         notes.append(
             f"The rules changed after {times(changed)} ({', '.join(names)}): "
-            f"{'; '.join(before[changed[0]['plan']])}. {why}"
+            f"{'; '.join(changes)}. {why}"
         )
     elif again := [record for record in earlier if record["plan"] != plan.file]:
         notes.append(
@@ -1641,8 +1664,8 @@ def look_back(
                     "old results were wrong, run lock and say why with --why.",
                 ), plan
     names = (old.name, new.name)
-    now = usual_runs(version.main.evidence() for version in (old, new))
-    looks = {usual_runs(r["evidence"][name] for name in names) for r in same_plan}
+    now = runs_seen(version.main.evidence() for version in (old, new))
+    looks = {runs_seen(r["evidence"][name] for name in names) for r in same_plan}
     looks = {runs for runs in looks if runs >= goal.runs_needed} - {now}
     return History(1 if goal.repeatable else len(looks) + 1, tuple(notes)), plan
 
@@ -1656,15 +1679,21 @@ def times(records: Sequence[Json]) -> str:
     return f"{len(records)} comparison{'s' if len(records) > 1 else ''}"
 
 
-def usual_runs(evidence: Iterable[Json]) -> int:
-    """Count the runs most results have, so one gap or typing error doesn't matter."""
+def runs_seen(evidence: Iterable[Json]) -> int:
+    """Count the runs most results have, so one gap or typing error doesn't matter.
+
+    While a round is being filled in, it already counts as the whole round.
+    """
     counts = [
         sum(value is not None for value in values)
         for checks in evidence
         for cases in checks.values()
         for values in cases.values()
     ]
-    return median_low(counts) if counts else 0
+    if not counts:
+        return 0
+    usual = median_low(counts)
+    return usual if len(set(counts)) == 1 else math.ceil(usual / RUNS) * RUNS
 
 
 # Showing the answer
@@ -1680,14 +1709,16 @@ def amount(value: float, unit: str) -> str:
 
 def describe(row: Json, body: Json) -> str:
     """Put one check's change in words."""
-    low, high = (f"{body[k] * 100:+.0f}" for k in ("low", "high"))
     if row["kind"] == "number":
         sizes = f"{amount(body['current'], '')} -> {amount(body['new'], row['unit'])}"
+        if body["change"] is None:
+            return sizes
         change, unit = f"{body['change']:+.0%}", "%"
     else:
         (a, n), (b, m) = body["current"], body["new"]
         sizes = f"{a} of {n} runs -> {b} of {m}"
         change, unit = f"{body['change'] * 100:+.0f} points", " points"
+    low, high = (f"{body[k] * 100:+.0f}" for k in ("low", "high"))
     if low == high or "group" in body or "case" in body:
         return f"{sizes} ({change})"
     return f"{sizes} ({change}, likely between {low} and {high}{unit})"
@@ -1872,6 +1903,9 @@ class Span:
     def __contains__(self, day: date) -> bool:
         return self.first <= day <= self.last
 
+    def each(self) -> Iterable[date]:
+        return (self.first + timedelta(days=n) for n in range(self.days))
+
 
 @dataclass(frozen=True)
 class Business:
@@ -1889,11 +1923,27 @@ class Business:
     def dates(self) -> list[date]:
         return sorted({day for days in self.rows.values() for day in days})
 
-    def covered(self, span: Span) -> int:
+    def weekdays(self) -> frozenset[int]:
+        """Weekdays that usually have rows. A closed Sunday isn't a gap."""
+        known = self.dates()
+        every = Counter(day.weekday() for day in Span(known[0], known[-1]).each())
+        seen = Counter(day.weekday() for day in known)
+        return frozenset(day for day, n in every.items() if seen[day] >= n / 2)
+
+    def expected(self, span: Span) -> int:
+        """Rows that a unit without gaps has in these days."""
+        known = self.dates()
+        if usual_step(known) > 1:
+            return sum(day in span for day in known)
+        usual = self.weekdays()
+        return sum(day.weekday() in usual for day in span.each())
+
+    def covered(self, span: Span) -> float:
         """Days the rows stand for. 31 days can hold four weekly rows or five."""
-        step = usual_step(known := self.dates())
-        dated = sum(day in span for day in known)
-        return dated * step if step > 1 and dated else span.days
+        step = usual_step(self.dates())
+        if step == 1:
+            step = 7 / max(1, len(self.weekdays()))
+        return self.expected(span) * step or span.days
 
 
 @dataclass(frozen=True)
@@ -2246,6 +2296,27 @@ def read_goal(folder: Path) -> tuple[Goal, Measure]:
     return goal, goal.measure
 
 
+def planned_for(plan: Json) -> Span:
+    rules = plan["rules"]["trial.toml"]
+    return Span(*(date.fromisoformat(rules[key]) for key in ENDS))
+
+
+def overlap(one: Span, other: Span) -> bool:
+    return one.first <= other.last and other.first <= one.last
+
+
+def standing(trials: Sequence[tuple[str, Json]]) -> list[tuple[str, Json]]:
+    """Plans that still count. A later plan replaces one for the same days."""
+    return [
+        (name, plan)
+        for number, (name, plan) in enumerate(trials, 1)
+        if not any(
+            overlap(planned_for(plan), planned_for(later))
+            for _, later in trials[number:]
+        )
+    ]
+
+
 def run_plan_trial(args: argparse.Namespace) -> int:
     folder, today = args.folder, args.today or date.today()
     goal, about = read_goal(folder)
@@ -2263,10 +2334,11 @@ def run_plan_trial(args: argparse.Namespace) -> int:
             f"{trial.days} days before it to compare with."
         )
     decisions, path = Decisions(folder), folder / "groups.csv"
-    earlier = [r for _, r in decisions.of("trial") if r["version"] == trial.version]
+    trials = decisions.of("trial")
+    earlier = [r for _, r in trials if r["version"] == trial.version]
     if trial.split == "random":
         groups = split_at_random(trial, units, business.segments)
-        known = [groups, *(r["rules"]["groups.csv"] for r in earlier)]
+        known = [groups, *(r["rules"]["groups.csv"] for _, r in trials)]
         if path.exists() and read_groups(path) not in known:
             raise FileProblem(
                 f"{path}: already holds groups that this trial didn't make. Move it "
@@ -2283,19 +2355,19 @@ def run_plan_trial(args: argparse.Namespace) -> int:
     else:
         groups = dict.fromkeys(units, WITH)
     rules = rules_of(goal, trial, groups)
-    latest = decisions.of("trial")[-1:]
-    file = latest[0][0] if latest and latest[0][1]["rules"] == rules else ""
-    if latest and not file:
-        name, old = latest[0]
-        first, last = (date.fromisoformat(old["rules"]["trial.toml"][k]) for k in ENDS)
-        if first <= today and trial.start <= last and first <= trial.end:
+    file = ""
+    for name, old in standing(trials):
+        dates = planned_for(old)
+        if old["rules"] == rules:
+            file = name
+        elif dates.first <= today and overlap(dates, Span(trial.start, trial.end)):
             changed = " and ".join(
                 k for k, rule in rules.items() if rule != old["rules"][k]
             )
             raise FileProblem(
-                f"{folder}: the trial in decisions/{name} started on {first}, so "
+                f"{folder}: the trial in decisions/{name} started on {dates.first}, so "
                 f"{changed} can't change now. Put it back, or plan a "
-                f"new one that starts after {last}."
+                f"new one that starts after {dates.last}."
             )
     if trial.split == "random" and today > trial.start and not file:
         raise FileProblem(
@@ -2427,11 +2499,16 @@ def gaps_in(
     known = business.dates()
     step = usual_step(known)
     dates = [day for day in known if day in now]
-    if not dates or dates[-1] + timedelta(days=step) <= now.last:
+
+    def skipped(first: date, last: date) -> bool:
+        gap = Span(first, last)
+        return gap.days >= step if step > 1 else business.expected(gap) > 0
+
+    if not dates or skipped(dates[-1] + ONE_DAY, now.last):
         stop = max((day for day in known if day <= now.last), default=None)
         where = f"stops on {stop}" if stop else "is empty"
         return [f"{business.path.name} {where}. Add rows up to {now.last}."], []
-    if known[0] - timedelta(days=step) >= trial.before.first:
+    if skipped(trial.before.first, known[0] - ONE_DAY):
         begins = f"{business.path.name} starts on {known[0]}"
         return [f"{begins}. Add rows from {trial.before.first}."], []
     for span, words in ((trial.before, "before"), (now, "during")):
@@ -2464,24 +2541,25 @@ def gaps_in(
         return missing, notes
 
     absent_rows, expected = 0, 0
-    shares: list[tuple[float, str]] = []
-    for span, words in ((trial.before, "before the trial"), (now, "during it")):
-        dated = sum(day in span for day in known)
-        for side, name in ((WITH, "with the agent"), (WITHOUT, "without it")):
-            units = [unit for unit in groups if groups[unit] == side]
+    for side, name in ((WITH, "with the agent"), (WITHOUT, "without it")):
+        units = [unit for unit in groups if groups[unit] == side]
+        shares: list[tuple[float, str]] = []
+        for span, words in ((trial.before, "before the trial"), (now, "during it")):
             have = sum(day in span for unit in units for day in business.rows[unit])
+            full = len(units) * max(1, business.expected(span))
+            expected += full
+            absent_rows += max(0, full - have)
             if units:
-                expected += dated * len(units)
-                absent_rows += dated * len(units) - have
-                full = len(units) * (span.days if step == 1 else dated)
                 shares.append((have / full, f"{have} of {full} rows {name} {words}"))
-    (fewest, where), (most, elsewhere) = min(shares), max(shares)
-    if totals and most - fewest > UNEVEN:
-        missing.append(
-            f"There are {where}, and {elsewhere}. Add the missing ones, with 0 where "
-            "nothing happened."
-        )
-    elif absent_rows:
+        # The same share missing in both periods doesn't look like a change.
+        if totals and shares and max(shares)[0] - min(shares)[0] > UNEVEN:
+            missing.append(
+                f"There are {min(shares)[1]}, and {max(shares)[1]}. Add the missing "
+                "ones, with 0 where nothing happened."
+            )
+    if missing:
+        return missing, notes
+    if absent_rows:
         notes.append(
             f"{absent_rows} of {expected} expected rows are absent. They count as "
             "nothing happened. Add them if something did."
@@ -2692,6 +2770,8 @@ def watch_one(
             expected = old * became / was
         elif not old and not was:
             expected = became  # it started for everyone
+        elif was and (watch.allowed_drop is not None or not new):
+            expected = 0.0  # it stopped for everyone
     # A rise from 0 has no percentage, and it's more than any allowed rise.
     change = new / expected - 1 if expected else (None if new else 0.0)
     if watch.allowed_drop is not None:
@@ -2738,9 +2818,12 @@ def run_result(args: argparse.Namespace) -> int:
             f"{folder / 'decisions'}: has no planned trial. Run plan-trial before the "
             "trial starts, so the rules can't be chosen after seeing the results."
         )
-    file, plan = plans[-1]
     goal, about = read_goal(folder)
     trial = read_trial(folder)
+    asked = Span(trial.start, trial.end)
+    file, plan = next(
+        ((name, p) for name, p in standing(plans) if planned_for(p) == asked), plans[-1]
+    )
     path = folder / "groups.csv"
     groups = plan["rules"]["groups.csv"]
     current = groups if trial.split == "none" else read_groups(path)
@@ -2877,11 +2960,9 @@ def show_result(result: Json) -> str:
     beside = ", next to the other group" if result["without"] else ""
     for row in result["watch"]:
         change = row["change"]
-        words = (
-            f"rose from 0 to {amount(row['now'], '')} for each in {MONTH} days"
-            if change is None
-            else signed(change)
-        )
+        words = signed(change) if change is not None else "held up better"
+        if change is None and row["over"]:
+            words = f"rose from 0 to {amount(row['now'], '')} for each in {MONTH} days"
         add("Watched", f"{row['name']} {words} (allowed {row['allowed']:+.0%}){beside}")
     if advice := result["advice"]:
         add(

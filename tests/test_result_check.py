@@ -537,6 +537,8 @@ def watch_complaints(trial: Trial) -> None:
         (0, 0, 0, False),
         (3, 3, 0, False),  # it stopped, but only without the agent
         (3, 9, 0, True),
+        (3, 0, 0, False),  # it stopped for everyone
+        (3, 1, 0, False),  # it nearly stopped, with the agent too
     ],
 )
 def test_r4_a_watch_measure_that_was_zero_still_counts(
@@ -557,6 +559,22 @@ def test_r4_a_watch_measure_that_was_zero_still_counts(
     assert bool(found["cost"]) is over
     if (before, over) == (0, True):
         assert "from 0 to" in trial.shown()
+
+
+@pytest.mark.parametrize("agent", [0, 1])
+def test_r4_a_drop_everyone_had_is_not_a_cost(trial: Trial, agent: int) -> None:
+    """Signups closed for the season, so they fell to 0 in both groups."""
+    text = (GOAL + MEASURE).replace('column = "leads"', 'column = "signups"')
+    trial.q.write("goal.toml", text)
+    trial.rows = [row | {"signups": 3} for row in trial.rows]
+    trial.save()
+    trial.plan()
+    groups = trial.groups()
+    trial.run(
+        effect=0.8,
+        extra=lambda unit, _: {"signups": agent if groups[unit] == "agent" else 0},
+    )
+    assert trial.result()["cost"] == []
 
 
 def test_a_measure_that_adds_up_to_zero_has_no_answer(trial: Trial) -> None:
@@ -720,6 +738,88 @@ def test_r2_groups_picked_again_after_the_start_are_refused(trial: Trial) -> Non
     assert code == 2 and "groups.csv" in output and "started on 2027-01-11" in output
     trial.q.rows("groups.csv", "unit,group", pick(names[::2]))
     assert trial.result()["agent"] == "Possible"
+
+
+def test_r2_planning_a_later_trial_does_not_reopen_this_one(trial: Trial) -> None:
+    matched = TRIAL.replace('"random"', '"matched"')
+    later = matched.replace("2027-01-11", "2027-02-08").replace("02-07", "03-07")
+    names = sorted(UNITS)
+    pick = lambda half: [(u, "agent" if u in half else "usual") for u in names]  # noqa: E731
+    trial.q.write("trial.toml", matched)
+    trial.q.rows("groups.csv", "unit,group", pick(names[::2]))
+    trial.plan()
+    trial.run(effect=0.8)
+    trial.q.write("trial.toml", later)
+    code, output = trial.plan("2027-01-20")
+    assert code == 0, output
+
+    trial.q.write("trial.toml", matched)
+    trial.q.rows("groups.csv", "unit,group", pick(names[1::2]))
+    code, output = trial.plan("2027-01-20")
+    assert code == 2 and "started on 2027-01-11" in output
+    # The first trial can still be read with its own rules.
+    trial.q.rows("groups.csv", "unit,group", pick(names[::2]))
+    assert trial.result()["agent"] == "Possible"
+
+
+def test_r2_a_plan_that_was_replaced_is_never_read_again(trial: Trial) -> None:
+    """Two saved plans for the same weeks would allow a choice after the results."""
+    matched = TRIAL.replace('"random"', '"matched"')
+    names = sorted(UNITS)
+    pick = lambda half: [(u, "agent" if u in half else "usual") for u in names]  # noqa: E731
+    trial.q.write("trial.toml", matched)
+    for half in (names[::2], names[1::2]):
+        trial.q.rows("groups.csv", "unit,group", pick(half))
+        assert trial.plan()[0] == 0
+    trial.run(effect=0.8)
+    trial.q.rows("groups.csv", "unit,group", pick(names[::2]))
+    assert "groups.csv changed" in trial.result()["next"]
+    assert trial.plan("2027-01-20")[0] == 2
+
+
+@pytest.mark.parametrize("bottom", ["", 'bottom = "leads"'])
+def test_r5_a_business_that_works_on_weekdays_has_no_gaps(
+    trial: Trial, bottom: str
+) -> None:
+    """Monday to Sunday, 12 days. The 12 days before hold fewer working days."""
+    text = TRIAL.replace("02-07", "01-22")
+    trial.q.write("trial.toml", text)
+    trial.q.write("goal.toml", GOAL + (MEASURE if bottom else PER_UNIT))
+    rng = random.Random(3)
+    first, last = date(2026, 12, 1), date(2027, 1, 22)
+    days = [first + timedelta(days=n) for n in range((last - first).days + 1)]
+    trial.rows = [
+        {
+            "date": day,
+            "unit": unit,
+            "segment": segment,
+            "spend": round(1000 * rng.lognormvariate(0, 0.05), 2),
+            "leads": 20,
+        }
+        for day in days
+        if day.weekday() < 5
+        for unit, segment in UNITS.items()
+    ]
+    trial.save()
+    trial.plan()
+    found = trial.result("2027-03-20")
+    assert found["missing"] == [] and found["notes"] == []
+    assert found["number"] == "Didn't move enough"
+    assert abs(found["with"]["change"]) < 0.05
+
+
+def test_a_trial_that_ends_on_a_day_off_can_be_read(trial: Trial) -> None:
+    """The last rows are from Friday, and the trial ends on Sunday."""
+    trial.rows = [
+        row | {"date": day, "spend": row["spend"]}
+        for row in trial.rows[: len(UNITS)]
+        for day in (date(2026, 12, 1) + timedelta(days=n) for n in range(67))
+        if day.weekday() < 5
+    ]
+    trial.save()
+    trial.plan()
+    assert date(2027, 2, 7).weekday() == 6 and max(r["date"] for r in trial.rows) < END  # type: ignore[type-var]
+    assert trial.result()["missing"] == []
 
 
 def test_a_noisy_history_never_stops_the_plan(q: Quality) -> None:

@@ -19,14 +19,14 @@ Fresh runs never count toward the gain. Only cases that dropped are repeated, so
 
 ## When does a loss count?
 
-When luck alone would explain it less than one time in 20. The tool works that out exactly, by counting every way the same passes could have fallen. The more places it looks, the stricter it gets, so the one in 20 covers all of them together.
+When luck alone would explain it less than 3 times in 100. The tool works that out exactly, by counting every way the same passes could have fallen. The more cases or groups it looks at, the stricter it gets, so the 3 in 100 covers each row of this table as a whole.
 
 | What it looks at | Which results | If it lost |
 | --- | --- | --- |
 | **One case** | Its 20 fresh runs. With one case run again, 20 passes falling to 16 counts and 17 doesn't. With ten, it takes a fall to 13. | *Don't ship* if protected, otherwise *Your call* |
 | **The protected cases together** | All their runs. At least two must have dropped. | *Don't ship* |
 | **One labeled group** | All its runs, for each check | *Your call* |
-| **A number, such as cost, in one case** | All its runs. It must also be worse by the `worthwhile` size. | *Your call* |
+| **A number, such as cost, in one case** | All its runs. It must also be worse by the `worthwhile` size, or have been 0 before. | *Your call* |
 
 A gain has to clear a higher bar, because a false "safe" costs more than one extra question to the owner.
 
@@ -38,7 +38,7 @@ Choose the labels before you see results. Moving a case to another group later c
 
 ## Why three rounds at most
 
-Someone who keeps adding runs will eventually get a lucky "safe". The tool allows runs 1 to 5, 6 to 10 and 11 to 15, and uses a strict bar from the first round. After that, lock a new plan with new cases or try a bigger change.
+Someone who keeps adding runs will eventually get a lucky "safe". The tool allows runs 1 to 5, 6 to 10 and 11 to 15, and uses a strict bar from the first round. Comparing while a round is still being filled in doesn't use up another one. After the third, lock a new plan with new cases or try a bigger change.
 
 ## How often it's wrong
 
@@ -46,17 +46,17 @@ Measured on invented agents whose true quality was known, with 1,000 comparisons
 
 | What was true | What the tool said |
 | --- | --- |
-| Nothing changed. Right 60%, 80%, 90% or 95% of the time, 20 cases. | *Safe to trial* in 2.4%, 1.4%, 0.2% and 0%. *Don't ship* in 0.1% or less. |
+| Nothing changed. Right 60%, 80%, 90% or 95% of the time, 20 cases. | *Safe to trial* in 2.5%, 1.4%, 0.2% and 0%. *Don't ship* in 0.1% or less. |
 | Nothing changed, but a few runs cost far more than the rest | *Safe to trial* 1.1% |
 | Truly better, 60% to 85% | *Safe to trial* 99% |
 | Slightly better, 60% to 70% | *Can't tell yet* 51%, *Safe to trial* 46% |
-| Better, but one protected case fell from 95% to 30% | *Don't ship* 99% with 20 cases, 97% with 100 |
-| Better, but one protected case fell from 95% to 70% | *Don't ship* 44%, ***Safe to trial* 56%** |
-| Better, but all 6 protected cases fell from 95% to 75% | *Don't ship* 97% |
+| Better, but one protected case fell from 95% to 30% | *Don't ship* 98% with 20 cases, 96% with 100 |
+| Better, but one protected case fell from 95% to 70% | *Don't ship* 35%, ***Safe to trial* 65%** |
+| Better, but all 6 protected cases fell from 95% to 75% | *Don't ship* 96%, ***Safe to trial* 4%** |
 | Better on average, but 8 labeled cases fell from 85% to 40% | *Your call* in all |
-| The same, but they fell to 60% | *Your call* 90%, ***Safe to trial* 10%** |
-| The same, but they fell to 75% | *Your call* 30%, ***Safe to trial* 70%** |
-| Better, with twelve labeled groups and none worse | *Safe to trial* 94%, *Your call* 6% |
+| The same, but they fell to 60% | *Your call* 83%, ***Safe to trial* 17%** |
+| The same, but they fell to 75% | *Your call* 18%, ***Safe to trial* 82%** |
+| Better, with twelve labeled groups and none worse | *Safe to trial* 96%, *Your call* 4% |
 | Better, but breaks a limit in 5 runs out of 100 | *Don't ship* in all |
 | Better, but breaks a limit in 1 run out of 100 | *Don't ship* 78%, ***Safe to trial* 22%** |
 

@@ -4,8 +4,12 @@ Seeds are fixed, so a change in these numbers means the rules changed. Every tri
 is read twice, once early and once when everything has settled. Either answer counts.
 """
 
+import subprocess
+import sys
+
 import pytest
 
+from tests.conftest import ROOT
 from tests.simulate_trials import NOTHING, SEASON, World, credited, share, trials
 
 pytestmark = pytest.mark.integration
@@ -55,3 +59,15 @@ def test_r5_a_change_of_the_stated_size_is_found_about_four_times_in_five() -> N
     stated = sizes[len(sizes) // 2]
     found = trials(World(effect=1 - stated), 200, seed=1000)
     assert 0.7 <= share(found, lambda looks: credited(looks[2])) <= 0.92
+
+
+def test_the_table_can_be_printed_as_the_rules_page_says() -> None:
+    """Without pytest, which adds the tool's folder to the path."""
+    run = subprocess.run(
+        [sys.executable, "-B", str(ROOT / "tests/simulate_trials.py"), "1"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.splitlines()[-1].startswith("96 units")

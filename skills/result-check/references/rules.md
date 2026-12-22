@@ -27,16 +27,16 @@ The same comparison is made for the units without it. The difference between the
 | **Unknown** | There was no other group, or the advice was mostly ignored |
 | **Can't tell yet** | The range is too wide |
 
-A watch measure is judged by the change itself, without a range, and next to the other group when there is one. If it's past its limit, the headline says **at a cost**, whatever happened to the main number. A watch measure that was 0 before and isn't now is past any limit. That can be a false alarm when the number is noisy, and it's cheap for the owner to check.
+A watch measure is judged by the change itself, without a range, and next to the other group when there is one. If it's past its limit, the headline says **at a cost**, whatever happened to the main number. A watch measure that was 0 before and isn't now is past any limit. If the other group's also started from 0 and rose, the two are compared. That can be a false alarm when the number is noisy, and it's cheap for the owner to check.
 
 ## What keeps it honest
 
-- **The plan is saved first.** If the measure, dates or groups change later, there's no answer until they're changed back. Once the trial has started, it can't be planned again with other rules. Every answer says how often a trial of this version was planned.
+- **The plan is saved first.** If the measure, dates or groups change later, there's no answer until they're changed back. Once the trial has started, those days can't be planned again with other rules. Every answer says how often a trial of this version was planned.
 - **The random split can be repeated.** It depends only on the names, version and start date, so planning again won't give a luckier one.
 - **No peeking.** Nothing is shown while the trial runs. After it ends there are two looks, one early and one final, and each uses a stricter range to make up for the other.
 - **Late results count once.** The final answer stays, even if the data is edited afterwards. The tool says that it changed.
 - **At least 5 units in each group.** With fewer, luck alone can look like an effect.
-- **No lopsided gaps.** Say one group has 95% of its rows and the other 80%. With a gap above 10 points there's no answer until the rows are filled in, if any number is a plain total. A campaign that vanished from the export would look like money saved.
+- **No gaps that look like a change.** Say a group has 95% of its rows before the trial and 80% during it. With a difference above 10 points there's no answer until the rows are filled in, if any number is a plain total. A campaign that vanished from the export would look like money saved. Days when the business is always closed aren't gaps.
 
 ## How often it's wrong
 
