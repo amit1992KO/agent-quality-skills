@@ -184,19 +184,27 @@ def _criteria(spec: str) -> dict[str, str]:
     """Return the criteria by ID. Report anything that looks like one but isn't."""
     found: dict[str, str] = {}
     unread: list[tuple[int, str, str]] = []
-    in_requirements = False
+    depth = 0  # of the heading that opened the requirements, or 0 outside them
+    title: tuple[int, str, str] | None = None
     lines = list(_active_lines(spec))
     for index, (number, line) in enumerate(lines):
         if match := _SPEC_ITEM.fullmatch(line.rstrip()):
             key, text = match.groups()
             if key in found:
                 raise ValueError(f"spec.md:{number}: duplicate criterion {key}")
-            found[key] = text
+            found[key], title = text, None
             continue
         labeled = _LABELED.match(line)
         label = next(filter(None, labeled.groups()), "") if labeled else ""
         if not label and re.match(r" {0,3}#{1,6}\s", line):
-            in_requirements = bool(_REQUIREMENT_TITLE.search(line))
+            if title:
+                unread.append(title)
+            level = len(line.lstrip()) - len(line.lstrip(" #"))
+            inside = depth and level > depth
+            # A sentence as a heading, with no criterion below it, may be one itself.
+            title = (number, "", line) if inside and len(line.split()) > 4 else None
+            if not inside:
+                depth = level if _REQUIREMENT_TITLE.search(line) else 0
             continue
         # The row above a table's dashes names its columns.
         names_columns = index + 1 < len(lines) and re.match(
@@ -206,10 +214,10 @@ def _criteria(spec: str) -> dict[str, str]:
             _SPEC_CANDIDATE.match(line)
             or label
             or _REQUIREMENT_WORD.search(line)
-            or (in_requirements and _LISTED.match(line) and not names_columns)
+            or (depth and _LISTED.match(line) and not names_columns)
         ):
             unread.append((number, label, line))
-    for number, label, line in unread:
+    for number, label, line in [*unread, *([title] if title else [])]:
         # A table or heading may refer to a criterion that's written out elsewhere.
         if label in found and not _SPEC_CANDIDATE.match(line):
             continue
