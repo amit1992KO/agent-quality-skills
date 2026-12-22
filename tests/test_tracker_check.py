@@ -379,6 +379,7 @@ def test_p4_requirements_in_another_format_are_reported(
         ("### Look\n\n#### Dates\n\n- The receipt shows the date.", 14),
         ("### The receipt shows the date", 10),
         ("### The receipt shows the date\n\nAlways.\n\n## Background", 10),
+        ("### The receipt shows the date\n\n#### Why\n\n### Look", 10),
     ],
 )
 def test_p4_a_heading_inside_the_requirements_hides_nothing(
@@ -410,8 +411,18 @@ def test_ordinary_text_is_not_a_requirement(tmp_path: Path, text: str) -> None:
     assert set(ticket["criteria"]) == {"S1"}
 
 
-def test_a_long_heading_above_a_criterion_is_only_a_heading(tmp_path: Path) -> None:
-    title = "## Requirements\n\n### What the receipt has to show\n\n- S1."
+def test_p4_extra_spaces_in_a_heading_hide_nothing(tmp_path: Path) -> None:
+    text = "##   Requirements\n\n### Speed\n\n1. The receipt prints at once.\n"
+    tracker(tmp_path, f"{SPEC}\n{text}")
+    with pytest.raises(ValueError, match=r"spec\.md:12: "):
+        read_tracker(tmp_path)
+
+
+@pytest.mark.parametrize("between", ["", "#### Layout\n\n"])
+def test_a_long_heading_above_a_criterion_is_only_a_heading(
+    tmp_path: Path, between: str
+) -> None:
+    title = f"## Requirements\n\n### What the receipt has to show\n\n{between}- S1."
     assert SPEC.count("- S1.") == 1
     tracker(tmp_path, SPEC.replace("- S1.", title))
     (ticket,) = read_tracker(tmp_path)

@@ -185,24 +185,27 @@ def _criteria(spec: str) -> dict[str, str]:
     found: dict[str, str] = {}
     unread: list[tuple[int, str, str]] = []
     depth = 0  # of the heading that opened the requirements, or 0 outside them
-    title: tuple[int, str, str] | None = None
+    titles: list[tuple[int, int, str]] = []  # sentence-like headings still open
     lines = list(_active_lines(spec))
     for index, (number, line) in enumerate(lines):
         if match := _SPEC_ITEM.fullmatch(line.rstrip()):
             key, text = match.groups()
             if key in found:
                 raise ValueError(f"spec.md:{number}: duplicate criterion {key}")
-            found[key], title = text, None
+            found[key] = text
+            titles.clear()
             continue
         labeled = _LABELED.match(line)
         label = next(filter(None, labeled.groups()), "") if labeled else ""
-        if not label and re.match(r" {0,3}#{1,6}\s", line):
-            if title:
-                unread.append(title)
-            level = len(line.lstrip()) - len(line.lstrip(" #"))
-            inside = depth and level > depth
+        heading = re.match(r" {0,3}(#{1,6})\s", line)
+        if not label and heading:
+            level = len(heading[1])
             # A sentence as a heading, with no criterion below it, may be one itself.
-            title = (number, "", line) if inside and len(line.split()) > 4 else None
+            while titles and titles[-1][0] >= level:
+                unread.append((titles[-1][1], "", titles.pop()[2]))
+            inside = depth and level > depth
+            if inside and len(line.split()) > 4:
+                titles.append((level, number, line))
             if not inside:
                 depth = level if _REQUIREMENT_TITLE.search(line) else 0
             continue
@@ -217,7 +220,8 @@ def _criteria(spec: str) -> dict[str, str]:
             or (depth and _LISTED.match(line) and not names_columns)
         ):
             unread.append((number, label, line))
-    for number, label, line in [*unread, *([title] if title else [])]:
+    unread += [(number, "", line) for _, number, line in titles]
+    for number, label, line in sorted(unread):
         # A table or heading may refer to a criterion that's written out elsewhere.
         if label in found and not _SPEC_CANDIDATE.match(line):
             continue
