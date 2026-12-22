@@ -148,7 +148,9 @@ def write(path: Path, books: Books) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--truth", action="store_true", help="print the true effect")
-    parser.add_argument("--pay", action="store_true", help="ask the model")
+    parser.add_argument(
+        "--pay", type=float, default=0, metavar="DOLLARS", help="the most to spend"
+    )
     parser.add_argument("--claude", default="claude", help="path to Claude Code")
     args = parser.parse_args()
     whole = CAMPAIGNS * (HISTORY + 2 * TRIAL)

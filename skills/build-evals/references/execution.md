@@ -4,6 +4,8 @@
 
 Write down the version, model and settings, the cases, runs per case, the most you'll spend and what would make you stop. For a hosted tool, confirm the account, project, region, who can see the data and how to delete it. Keep data local if nobody approved sending it out.
 
+After the first few runs, compare what they really cost with your estimate, one by one. Stop if any of them is far above it, and have the runner stop by itself at the spending limit. The answers won't show the problem: a runner that sends extra tools or context along can cost 1,000 times more and reply the same. With `claude -p`, add `--strict-mcp-config` to leave connected apps out, and read `total_cost_usd` from `--output-format json`.
+
 Search the actual request for leaks. The expected answer often slips in through metadata.
 
 ## During the run

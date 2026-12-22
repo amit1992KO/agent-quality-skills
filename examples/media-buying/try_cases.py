@@ -20,7 +20,7 @@ RECHECK = 20  # fresh runs of a case that looks worse. Saved as runs 101 to 120.
 
 
 def grade(facts: dict[str, float], right: str, reply: str) -> dict[str, int | str]:
-    """Empty means unknown: the reply was lost or can't be read."""
+    """Empty means unknown: the reply can't be read."""
     budget = budget_in(reply)
     if budget is None:
         return {"right-move": "", "approved-cap": ""}
@@ -35,7 +35,9 @@ def main() -> None:
     parser.add_argument("version", choices=INSTRUCTIONS)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--recheck", metavar="CASE", nargs="+", default=[])
-    parser.add_argument("--pay", action="store_true", help="ask the model")
+    parser.add_argument(
+        "--pay", type=float, default=0, metavar="DOLLARS", help="the most to spend"
+    )
     parser.add_argument("--claude", default="claude", help="path to Claude Code")
     args = parser.parse_args()
 

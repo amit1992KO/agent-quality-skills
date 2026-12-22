@@ -51,6 +51,56 @@ def test_new_answers_state_the_price_and_wait(copy: Path) -> None:
     assert "110 new answers" in done.stderr and "Add --pay" in done.stderr
 
 
+FAKE = """\
+#!{python}
+import json, sys
+connectors = "--strict-mcp-config" not in sys.argv
+if {broken}:
+    sys.exit("You've hit your limit")
+answer = {{"weekly_budget": 5000, "why": "invented"}}
+cost = 0.46 if connectors else 0.001
+print(json.dumps({{"result": json.dumps(answer), "total_cost_usd": cost}}))
+"""
+
+
+def fake_claude(folder: Path, broken: bool = False) -> str:
+    path = folder / "claude"
+    path.write_text(FAKE.format(python=sys.executable, broken=broken))
+    path.chmod(0o755)
+    return str(path)
+
+
+@pytest.fixture
+def new_market(copy: Path) -> Path:
+    for name in ("replies/market.jsonl", "quality/groups.csv", "quality/business.csv"):
+        (copy / name).unlink(missing_ok=True)
+    return copy
+
+
+def test_spending_stops_at_the_limit_and_keeps_what_was_paid_for(
+    new_market: Path,
+) -> None:
+    """One answer once cost 1,000 times more, for tools it never used."""
+    copy, claude = new_market, fake_claude(new_market)
+    done = run("market.py", "--pay", "0.05", "--claude", claude, cwd=copy)
+    assert done.returncode == 1 and "Stopped after $0.0" in done.stderr
+    saved = len((copy / "replies/market.jsonl").read_text().splitlines())
+    assert 50 <= saved <= 58  # eight are asked at once
+    assert not (copy / "quality/business.csv").exists()
+    again = run("market.py", "--pay", "0.02", "--claude", claude, cwd=copy)
+    assert again.returncode == 1
+    total = len((copy / "replies/market.jsonl").read_text().splitlines())
+    assert saved + 20 <= total <= saved + 28
+
+
+def test_failed_answers_stop_the_market(new_market: Path) -> None:
+    """Without this, an agent that is offline looks like one that gives no advice."""
+    copy, claude = new_market, fake_claude(new_market, broken=True)
+    done = run("market.py", "--pay", "1", "--claude", claude, cwd=copy)
+    assert done.returncode == 1 and "120 answers failed" in done.stderr
+    assert not (copy / "quality/business.csv").exists()
+
+
 @pytest.mark.parametrize("pair", ["v1 v2", "v1 v3", "v2 v3"])
 def test_the_page_shows_the_real_verdict(copy: Path, pair: str) -> None:
     done = run(str(TOOL), "compare", *pair.split(), "--json", cwd=copy)

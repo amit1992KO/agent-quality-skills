@@ -57,24 +57,26 @@ The 90 runs are the 18 cases a change should improve. Four more cases protect wh
 
 [The trial](quality/trial.toml) gives `v3` to half of 120 invented campaigns for six weeks, picked at random. [The market](market.py) has two traps built in: leads get 15% cheaper for everyone in the same weeks, and cheap leads tend to be bad ones.
 
-This step needs 3,120 more answers, about $0.94, and they aren't saved here yet. To run it:
+This step needs 3,120 more answers, about $1.25, and they aren't saved here yet. To run it:
 
 ```sh
-python3.12 -B examples/media-buying/market.py --pay     # fourteen weeks of history
+python3.12 -B examples/media-buying/market.py --pay 1   # fourteen weeks of history
 python3.12 skills/ship-check/scripts/quality.py plan-trial --folder examples/media-buying/quality --today 2027-01-08
-python3.12 -B examples/media-buying/market.py --pay --truth   # the trial, and the true effect
+python3.12 -B examples/media-buying/market.py --pay 1 --truth   # the trial, and the true effect
 python3.12 skills/ship-check/scripts/quality.py result --folder examples/media-buying/quality --today 2027-03-08
 ```
 
 ## Use it with your own model
 
-`--pay` asks the model for answers that aren't saved yet. Without it, the scripts print the number of answers and the price, then stop. One answer cost about $0.0003 in December 2026.
+`--pay 1` buys answers that aren't saved yet and stops at one dollar. What was paid for stays saved, so a second run continues from there. Without it, the scripts print the number of answers and the price, then stop. One answer cost about $0.0004 in December 2026.
 
 ```sh
-python3.12 -B examples/media-buying/try_cases.py v3 --runs 10 --pay
+python3.12 -B examples/media-buying/try_cases.py v3 --runs 10 --pay 1
 ```
 
-It calls Claude Code. For another model, change `ask` in [agent.py](agent.py). The rest stays the same.
+**Check the price of the first few answers, whatever you use.** Our first script sometimes sent the tools of every connected app along with the question. The answers looked the same, and one of them cost 46 cents.
+
+The scripts call Claude Code. For another model, change `ask` in [agent.py](agent.py). The rest stays the same.
 
 ## What this example can't show
 

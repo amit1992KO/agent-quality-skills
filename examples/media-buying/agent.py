@@ -7,16 +7,18 @@ versions differ only in their instructions.
 from __future__ import annotations
 
 import json
+import math
 import re
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
 from typing import Any, NamedTuple
 
 MODEL = "claude-haiku-5-5"
-PRICE = 0.0003  # dollars for one answer, measured in December 2026
+PRICE = 0.0004  # dollars for one answer, measured in December 2026
 AT_ONCE = 8
 
 ANSWER = """
@@ -53,12 +55,17 @@ class Question(NamedTuple):
     run: int = 1
 
 
-def ask(question: Question, claude: str = "claude") -> str:
-    """Send one campaign to the model and return its raw reply, or "" if it failed."""
+def ask(question: Question, claude: str = "claude") -> tuple[str, float]:
+    """Send one campaign to the model. Return its reply, or "" if it failed, and cost.
+
+    Without --strict-mcp-config, Claude Code sometimes adds the tools of every connector
+    in your account to the question. One answer then cost 46 cents.
+    """
     try:
         run = subprocess.run(
             [claude, "-p", "--model", MODEL, "--tools", "", "--setting-sources", ""]
-            + ["--no-session-persistence", "--system-prompt"]
+            + ["--strict-mcp-config", "--no-session-persistence"]
+            + ["--output-format", "json", "--system-prompt"]
             + [INSTRUCTIONS[question.version] + ANSWER],
             input=json.dumps(question.facts, indent=1),
             capture_output=True,
@@ -66,9 +73,11 @@ def ask(question: Question, claude: str = "claude") -> str:
             timeout=120,
             check=True,
         )
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        return ""
-    return run.stdout.strip()
+        found = json.loads(run.stdout)
+        failed = found.get("is_error", False)
+        return "" if failed else found["result"].strip(), found["total_cost_usd"]
+    except (subprocess.SubprocessError, ValueError, KeyError):
+        return "", 0.0
 
 
 def budget_in(reply: str) -> float | None:
@@ -90,12 +99,13 @@ def move(before: float, after: float) -> str:
 class Answers:
     """Saved replies, so anyone can repeat the example for free.
 
-    A new question stops the program with the price, unless `pay` is on. `whole` is the
-    number of answers a longer program needs in the end.
+    A new question stops the program with the price, unless `pay` allows spending that
+    many dollars. `whole` is the number of answers a longer program needs in the end.
     """
 
-    def __init__(self, path: Path, pay: bool, claude: str, whole: int = 0) -> None:
+    def __init__(self, path: Path, pay: float, claude: str, whole: int = 0) -> None:
         self.path, self.pay, self.claude, self.whole = path, pay, claude, whole
+        self.spent, self.lock = 0.0, Lock()
         rows = path.read_text("utf-8").splitlines() if path.exists() else []
         self.saved = {self.key(row): row["reply"] for row in map(json.loads, rows)}
 
@@ -108,19 +118,36 @@ class Answers:
         new = [row for row in rows if self.key(row) not in self.saved]
         if new and not self.pay:
             count = max(len(new), self.whole - len(self.saved))
+            most = math.ceil(count * PRICE)
             sys.exit(
                 f"This needs {count} new answers from {MODEL}, about "
-                f"${count * PRICE:.2f}. Add --pay to go ahead."
+                f"${count * PRICE:.2f}. Add --pay {most} to go ahead and stop at "
+                f"${most}."
             )
         with (
             ThreadPoolExecutor(AT_ONCE) as pool,
             self.path.open("a", encoding="utf-8") as file,
         ):
-            replies = pool.map(lambda row: ask(Question(**row), self.claude), new)
-            for row, reply in zip(new, replies, strict=True):
+            replies = []
+            for row, reply in zip(new, pool.map(self.buy, new), strict=True):
+                replies.append(reply)
                 if reply:
                     self.saved[self.key(row)] = reply
                     file.write(
                         json.dumps(row | {"reply": reply}, ensure_ascii=False) + "\n"
                     )
-        return [self.saved.get(self.key(row), "") for row in rows]
+        again = f"{len(self.saved)} answers are saved. Run it again to continue."
+        if None in replies:
+            sys.exit(f"Stopped after ${self.spent:.2f}, your limit. {again}")
+        if failed := replies.count(""):
+            sys.exit(f"{failed} answers failed. {again}")
+        return [self.saved[self.key(row)] for row in rows]
+
+    def buy(self, row: Mapping[str, Any]) -> str | None:
+        """Ask one question, or return None once the limit is reached."""
+        if self.spent >= self.pay:
+            return None
+        reply, cost = ask(Question(**row), self.claude)
+        with self.lock:
+            self.spent += cost
+        return reply
