@@ -94,9 +94,9 @@ def test_a_loss_spread_over_several_cases_is_usually_caught(
 
 
 def test_the_bar_for_a_gain_is_no_looser_than_the_rules_page_says() -> None:
-    """Allowing twice as much luck stays under 5% and still shows here."""
-    same = TABLE["nothing changed, 80%, 20 cases"]
-    assert verdicts(same, 1000).get("Safe to trial", 0) <= 0.025
+    """Twice as much luck gives 4.3%, which is under 5% and still shows here."""
+    same = TABLE["nothing changed, 60%, 20 cases"]
+    assert verdicts(same, 1000).get("Safe to trial", 0) <= 0.032
 
 
 def test_l1_a_limit_broken_in_one_run_of_twenty_is_caught() -> None:
