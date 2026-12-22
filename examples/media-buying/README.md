@@ -57,7 +57,7 @@ The 90 runs are the 18 cases a change should improve. Four more cases protect wh
 
 [The trial](quality/trial.toml) gives `v3` to half of 120 invented campaigns for six weeks, picked at random. [The market](market.py) has two traps built in: leads get 15% cheaper for everyone in the same weeks, and cheap leads tend to be bad ones.
 
-This step needs 3,120 more answers, about $1.25, and they aren't saved here yet. To run it:
+This step needs 3,120 answers. 1,440 are saved, and the rest cost about $0.85. To finish it:
 
 ```sh
 python3.12 -B examples/media-buying/market.py --pay 1   # fourteen weeks of history
@@ -68,7 +68,7 @@ python3.12 skills/ship-check/scripts/quality.py result --folder examples/media-b
 
 ## Use it with your own model
 
-`--pay 1` buys answers that aren't saved yet and stops at one dollar. What was paid for stays saved, so a second run continues from there. Without it, the scripts print the number of answers and the price, then stop. One answer cost about $0.0004 in December 2026.
+`--pay 1` buys answers that aren't saved yet and stops at one dollar. What was paid for stays saved, so a second run continues from there. Without it, the scripts print the number of answers and the price, then stop. One answer cost about $0.0005 in December 2026.
 
 ```sh
 python3.12 -B examples/media-buying/try_cases.py v3 --runs 10 --pay 1

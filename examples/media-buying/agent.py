@@ -18,7 +18,7 @@ from threading import Lock
 from typing import Any, NamedTuple
 
 MODEL = "claude-haiku-5-5"
-PRICE = 0.0004  # dollars for one answer, measured in December 2026
+PRICE = 0.0005  # dollars for one answer, measured in December 2026
 AT_ONCE = 8
 
 ANSWER = """
