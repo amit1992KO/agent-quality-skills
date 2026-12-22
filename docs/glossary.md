@@ -20,7 +20,7 @@
 | Unknown | The evidence required to judge a result is absent or incomplete. | The reply was never recorded. |
 | Outcome | A later effect that matters to the person using the result. | A visitor arrives when the library is open. |
 
-A correct decision to ask for review can earn a passing score. A missing record of the decision cannot. The [ontology guide](../.claude/skills/trace-what-matters/references/ontology.md) shows how to make these distinctions queryable.
+A correct decision to ask for review can earn a passing score. A missing record of the decision cannot. The [ontology guide](../skills/trace-what-matters/references/ontology.md) shows how to make these distinctions queryable.
 
 ## Following work over time
 

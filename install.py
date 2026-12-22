@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent / ".claude" / "skills"
+SOURCE = Path(__file__).resolve().parent / "skills"
 FILES = {
     "continuous-improvement": (
         "LICENSE",

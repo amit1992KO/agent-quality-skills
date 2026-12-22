@@ -11,7 +11,7 @@ from tracker_check import read_tracker
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/library"
-ASSETS = ROOT / ".claude/skills/trace-what-matters/assets"
+ASSETS = ROOT / "skills/trace-what-matters/assets"
 AQ = Namespace("urn:agent-quality:")
 LIBRARY = Namespace("urn:library:")
 

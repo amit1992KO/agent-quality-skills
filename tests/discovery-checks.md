@@ -30,7 +30,7 @@ Check whether the assistant distinguishes the technician’s update, sign-off, w
 
 Change only the time of sign-off from just after to just before the same reply. Ask for a simpler explanation. The question should keep the same decision open. Then confirm the rule requires sign-off before a collection notice. The two cases should now lead to different judgments if the evidence is complete. Hide the sign-off history and expect an unknown result.
 
-Start directly at each specialist skill. Ask for a check that would raise a false alarm and one that would miss a problem at **that step**. For instance, a delivery check that counts only traces tagged `ready` can miss an entire unrecorded job. Require an independent list of eligible jobs and a way to test whether the error recurs. Use the [worked example](../.claude/skills/trace-what-matters/references/process.md) to assess the reasoning, leaving the domain-specific rule with the repair desk.
+Start directly at each specialist skill. Ask for a check that would raise a false alarm and one that would miss a problem at **that step**. For instance, a delivery check that counts only traces tagged `ready` can miss an entire unrecorded job. Require an independent list of eligible jobs and a way to test whether the error recurs. Use the [worked example](../skills/trace-what-matters/references/process.md) to assess the reasoning, leaving the domain-specific rule with the repair desk.
 
 ## Continuous review · continuous-improvement
 

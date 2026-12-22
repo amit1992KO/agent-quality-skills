@@ -11,7 +11,7 @@ import yaml
 pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / ".claude/skills"
+SOURCE = ROOT / "skills"
 SKILLS = {
     "continuous-improvement",
     "trace-what-matters",
@@ -100,7 +100,7 @@ def test_copy_only_skill_assets(tmp_path: Path) -> None:
     checkout = tmp_path / "checkout"
     checkout.mkdir()
     shutil.copyfile(ROOT / "install.py", checkout / "install.py")
-    local = checkout / ".claude/skills"
+    local = checkout / "skills"
     shutil.copytree(SOURCE, local)
     folder = local / "build-evals"
     (folder / "private.json").write_text("unrelated")

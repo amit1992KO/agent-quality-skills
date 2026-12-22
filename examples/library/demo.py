@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-SKILLS = Path(__file__).resolve().parents[2] / ".claude" / "skills"
+SKILLS = Path(__file__).resolve().parents[2] / "skills"
 for skill in ("build-evals", "improve-with-evals"):
     sys.path.insert(0, str(SKILLS / skill / "scripts"))
 

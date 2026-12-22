@@ -2,7 +2,7 @@
 
 Two proposed changes give the same number of useful answers. One invents certainty about a disputed opening time. Run `python3.12 -I -B examples/library/demo.py` from the repository root to compare them offline. All inputs and results in this example are synthetic.
 
-Start with the [worked interview and edge cases](../../.claude/skills/trace-what-matters/references/process.md). Check what “published” means to the librarian, then freeze that decision before writing a scorer. Run the exercises from the repository root with Python 3.12.
+Start with the [worked interview and edge cases](../../skills/trace-what-matters/references/process.md). Check what “published” means to the librarian, then freeze that decision before writing a scorer. Run the exercises from the repository root with Python 3.12.
 
 ## 1. Try to fool each check
 
@@ -40,7 +40,7 @@ Save the comparison in a fresh directory so you can check it yourself.
 
 ```sh
 python3 -I -B examples/library/demo.py --out receipts/first
-python3 -I -B .claude/skills/improve-with-evals/scripts/compare_runs.py receipts/first/regular.json receipts/first/checked.json --minimum-gain 1
+python3 -I -B skills/improve-with-evals/scripts/compare_runs.py receipts/first/regular.json receipts/first/checked.json --minimum-gain 1
 ```
 
 Replace `checked.json` with `guess.json` to reproduce the rejection. The comparison exits 0 for promising, 1 for a valid comparison that falls short and 2 for invalid inputs. Look for `disputed` in the blocked list.
@@ -54,7 +54,7 @@ python -I -B examples/library/demo.py --langfuse --out receipts/local
 python -B -m pytest -q tests/test_process.py tests/test_example.py tests/test_proof.py
 ```
 
-The [local adapter](../../.claude/skills/build-evals/references/execution.md) shuts down after readback. The exported receipts remain in the folder you chose.
+The [local adapter](../../skills/build-evals/references/execution.md) shuts down after readback. The exported receipts remain in the folder you chose.
 
 ## 3. Decide what to try next
 
@@ -66,13 +66,13 @@ Run from the checkout with Python 3.12 and the test dependencies.
 
 ```sh
 python -I -B examples/library/followup.py
-python -I -B .claude/skills/continuous-improvement/scripts/route.py coverage experiment
+python -I -B skills/continuous-improvement/scripts/route.py coverage experiment
 python -B -m pytest -q tests/test_proof.py tests/test_challenges.py tests/test_followup.py tests/test_recovery.py
 ```
 
 The report shows how a different mix of visits raises the total success rate while neither group improves. One earlier decision comes back for review after a late visit report. The second command chooses tracing before experimentation. Neither command schedules anything.
 
-- [History](history.ttl) extends the original proof with a correction and a retry. Count one item, three runs and one visit. Inspect the [specific decisions](../../.claude/skills/trace-what-matters/assets/decisions.rq) behind the [summary](../../.claude/skills/trace-what-matters/assets/history.rq).
+- [History](history.ttl) extends the original proof with a correction and a retry. Count one item, three runs and one visit. Inspect the [specific decisions](../../skills/trace-what-matters/assets/decisions.rq) behind the [summary](../../skills/trace-what-matters/assets/history.rq).
 - [Challenges](challenges.py) and their [separate answer key](../../tests/test_challenges.py) show how to surface an unexpected branch change, reject a misleading judge and audit repeated recommendations. These rules recognize the invented vocabulary only.
 - [Follow-up](followup.py) replays private preferences and delayed receipts. No personal information is used. The examples check behavior on synthetic snapshots, without implementing a memory service.
 - [Recovery](recovery.py) models one host over a shared in-memory store. It simulates a restart by rebuilding the host. Test real restart durability, access control and cancellation separately in your authorized environment.

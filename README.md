@@ -49,7 +49,7 @@ From the repository root, run **one** command. Replace `../your-project` with an
 python3.12 install.py --agent codex --project ../your-project
 ```
 
-**Claude Code** · installs into `.claude/skills/`
+**Claude Code** · installs into `skills/`
 
 ```sh
 python3.12 install.py --agent claude --project ../your-project
@@ -69,7 +69,7 @@ Expect a concrete next step. For example, if the assistant suggested a flight af
 <details>
 <summary>Manual installation, upgrades and removal</summary>
 
-Copy all four folders from [the skill sources](.claude/skills/) into the chosen skills directory. Keep them together so the guide links work. The installer checks for existing copies and linked destination folders before writing.
+Copy all four folders from [the skill sources](skills/) into the chosen skills directory. Keep them together so the guide links work. The installer checks for existing copies and linked destination folders before writing.
 
 For upgrades, try the new set in an empty project first. Back up the previous skill folders outside the discovery path, compare local edits, then install the new set together. To roll back, move the new copies aside and restore the originals. To uninstall, remove only the folders listed below.
 
@@ -81,16 +81,16 @@ Start with the coordinator for a full review, or use any specialist directly.
 
 | What do you need to know? | Skill | What you get |
 | --- | --- | --- |
-| What should we improve next? | [continuous-improvement](.claude/skills/continuous-improvement/SKILL.md) | One recommended next step, the evidence behind it, and when to check again. |
-| Why did the agent make this decision? | [trace-what-matters](.claude/skills/trace-what-matters/SKILL.md) | A trace plan connecting the facts, what the agent saw, and the action it took. |
-| How do I turn user feedback into evals? | [build-evals](.claude/skills/build-evals/SKILL.md) | Versioned cases, expected behavior, and checks for false alarms and missed failures. |
-| Did my change introduce a regression? | [improve-with-evals](.claude/skills/improve-with-evals/SKILL.md) | Before-and-after evidence for each case, including lost capabilities and missing results. |
+| What should we improve next? | [continuous-improvement](skills/continuous-improvement/SKILL.md) | One recommended next step, the evidence behind it, and when to check again. |
+| Why did the agent make this decision? | [trace-what-matters](skills/trace-what-matters/SKILL.md) | A trace plan connecting the facts, what the agent saw, and the action it took. |
+| How do I turn user feedback into evals? | [build-evals](skills/build-evals/SKILL.md) | Versioned cases, expected behavior, and checks for false alarms and missed failures. |
+| Did my change introduce a regression? | [improve-with-evals](skills/improve-with-evals/SKILL.md) | Before-and-after evidence for each case, including lost capabilities and missing results. |
 
 ## Frequently asked questions
 
 ### Can I evaluate an AI agent without production traces?
 
-Yes. Start with one answer someone corrected and one they would keep. Change one fact that should change the decision. The [discovery guide](.claude/skills/trace-what-matters/references/discovery.md) shows how to do this for travel recommendations and media buying.
+Yes. Start with one answer someone corrected and one they would keep. Change one fact that should change the decision. The [discovery guide](skills/trace-what-matters/references/discovery.md) shows how to do this for travel recommendations and media buying.
 
 ### Do I need LangSmith or Langfuse?
 
@@ -98,12 +98,12 @@ No. The skills can work with your existing tracing and evaluation tools. The dem
 
 ### How does the review handle missing evidence?
 
-A missing observation stays **unknown**. A confirmed safeguard violation can block a change even if the average score improves. The [comparison guide](.claude/skills/improve-with-evals/references/loop.md) explains how to read the results.
+A missing observation stays **unknown**. A confirmed safeguard violation can block a change even if the average score improves. The [comparison guide](skills/improve-with-evals/references/loop.md) explains how to read the results.
 
 ### Does continuous improvement run automatically?
 
-The default is one review. Installation starts no background jobs. Recurring reviews need an authorized host with durable state, permissions and a stop rule. The [review procedure](.claude/skills/continuous-improvement/references/cycle.md) covers interruptions, duplicate events and delayed outcomes.
+The default is one review. Installation starts no background jobs. Recurring reviews need an authorized host with durable state, permissions and a stop rule. The [review procedure](skills/continuous-improvement/references/cycle.md) covers interruptions, duplicate events and delayed outcomes.
 
 ---
 
-[Worked example](.claude/skills/trace-what-matters/references/process.md) · [Glossary](docs/glossary.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Worked example](skills/trace-what-matters/references/process.md) · [Glossary](docs/glossary.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
