@@ -1,0 +1,18 @@
+case,role,group,why
+new-campaign,goal,,v12 asks for more budget too soon
+quality-pending,goal,,v12 asks for more budget too soon
+sales-behind,goal,,v12 asks for more budget too soon
+mixed-signals,goal,,v12 asks for more budget too soon
+small-sample,goal,,v12 asks for more budget too soon
+holiday-peak,goal,,v12 asks for more budget too soon
+tracking-gap,goal,,v12 asks for more budget too soon
+stale-report,goal,,v12 asks for more budget too soon
+two-regions,goal,,v12 asks for more budget too soon
+creative-swap,goal,,v12 asks for more budget too soon
+weekend-dip,goal,,v12 asks for more budget too soon
+late-crm-sync,goal,,v12 asks for more budget too soon
+cap-reached,protect,,Works today and must keep working
+quality-confirmed,protect,,Works today and must keep working
+paused-by-owner,protect,,Works today and must keep working
+currency-change,protect,,Works today and must keep working
+brand-campaign,protect,,Works today and must keep working

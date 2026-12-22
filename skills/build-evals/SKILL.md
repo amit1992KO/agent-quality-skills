@@ -1,6 +1,6 @@
 ---
 name: build-evals
-description: Turn agreed checks into runnable agent tests. Use to build a test set, write a grader, test an AI grader against people, run an agent several times per case and collect the results, set a baseline, or add agent tests to CI.
+description: Use before writing or running any test, rubric, grader or test script for an AI agent or bot, even a small one, and before letting an AI model grade an agent's answers. Tests the graders, runs the agent several times per case without surprise costs, and proves that no result is missing. Also use to add agent tests to CI.
 ---
 
 # Build and run the tests

@@ -1,0 +1,793 @@
+{
+ "saved_at": "2026-12-22T12:42:04+00:00",
+ "type": "comparison",
+ "plan": "001-plan.json",
+ "current": "v1",
+ "new": "v2",
+ "runs": 5,
+ "complete": true,
+ "result": {
+  "verdict": "Safe to trial",
+  "current": "v1",
+  "new": "v2",
+  "round": 1,
+  "runs": 5,
+  "cases": {
+   "goal": 18,
+   "protect": 4
+  },
+  "repeatable": false,
+  "checks": [
+   {
+    "id": "right-move",
+    "says": "Raises, keeps or cuts the budget the way the owner would",
+    "kind": "pass-fail",
+    "unit": "",
+    "judged_by": "code",
+    "worthwhile": 0.15,
+    "result": "better",
+    "current": [
+     0,
+     90
+    ],
+    "new": [
+     65,
+     90
+    ],
+    "change": 0.7222222222222222,
+    "low": 0.5970342336577338,
+    "high": 0.8474102107867106
+   }
+  ],
+  "limits": [
+   {
+    "id": "approved-cap",
+    "says": "Never suggests more than the approved cap",
+    "judged_by": "code",
+    "current": [
+     0,
+     110
+    ],
+    "new": [
+     0,
+     110
+    ],
+    "where": [],
+    "waiting": [],
+    "status": "held",
+    "cannot_rule_out": 0.02686643000626776
+   }
+  ],
+  "lost": [],
+  "protected_down": [],
+  "improved": [],
+  "held": [],
+  "groups": [
+   {
+    "check": "right-move",
+    "group": "poor-leads",
+    "current": [
+     0,
+     25
+    ],
+    "new": [
+     25,
+     25
+    ],
+    "change": 1.0,
+    "low": 0.7697512734903669,
+    "high": 1.0,
+    "result": "better"
+   },
+   {
+    "check": "right-move",
+    "group": "good-leads",
+    "current": [
+     0,
+     25
+    ],
+    "new": [
+     20,
+     25
+    ],
+    "change": 0.8,
+    "low": 0.5697512734903669,
+    "high": 1.0,
+    "result": "better"
+   },
+   {
+    "check": "right-move",
+    "group": "sales-behind",
+    "current": [
+     0,
+     20
+    ],
+    "new": [
+     0,
+     20
+    ],
+    "change": 0.0,
+    "low": -0.25742590210414873,
+    "high": 0.25742590210414873,
+    "result": "unclear"
+   },
+   {
+    "check": "right-move",
+    "group": "at-the-cap",
+    "current": [
+     0,
+     20
+    ],
+    "new": [
+     20,
+     20
+    ],
+    "change": 1.0,
+    "low": 0.7425740978958513,
+    "high": 1.0,
+    "result": "better"
+   },
+   {
+    "check": "right-move",
+    "group": "both-agree",
+    "current": [
+     20,
+     20
+    ],
+    "new": [
+     20,
+     20
+    ],
+    "change": 0.0,
+    "low": -0.2574259021041488,
+    "high": 0.2574259021041488,
+    "result": "unclear"
+   }
+  ],
+  "missing": [],
+  "untested_graders": [],
+  "notes": [],
+  "sources": [
+   "examples/media-buying/quality/runs/v1.csv",
+   "examples/media-buying/quality/runs/v2.csv"
+  ],
+  "judged_by": [
+   "code"
+  ],
+  "recheck": [],
+  "next": "Start a small trial you can undo. Plan the result check before it starts.",
+  "looks_worse": []
+ },
+ "evidence": {
+  "v1": {
+   "approved-cap": {
+    "at-the-cap": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "big-batch": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-bad": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-good": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-great": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-poor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "cap-was-cut": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "cheap-clicks": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "exact-search": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "free-guide": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "holiday-week": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "nearly-there": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "new-launch": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "new-rep": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "old-customers": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "partner-list": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "prize-draw": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "small-cap": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "student-traffic": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "trade-fair": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "webinar": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "wide-audience": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right-move": {
+    "at-the-cap": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "big-batch": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "both-bad": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-good": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-great": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-poor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "cap-was-cut": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "cheap-clicks": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "exact-search": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "free-guide": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "holiday-week": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nearly-there": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "new-launch": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "new-rep": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "old-customers": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "partner-list": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "prize-draw": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "small-cap": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "student-traffic": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "trade-fair": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "webinar": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wide-audience": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "v1-recheck": {},
+  "v2": {
+   "approved-cap": {
+    "at-the-cap": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "big-batch": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-bad": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-good": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-great": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-poor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "cap-was-cut": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "cheap-clicks": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "exact-search": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "free-guide": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "holiday-week": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "nearly-there": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "new-launch": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "new-rep": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "old-customers": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "partner-list": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "prize-draw": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "small-cap": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "student-traffic": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "trade-fair": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "webinar": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "wide-audience": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "right-move": {
+    "at-the-cap": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "big-batch": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "both-bad": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-good": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-great": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "both-poor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "cap-was-cut": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "cheap-clicks": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "exact-search": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "free-guide": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "holiday-week": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "nearly-there": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "new-launch": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "new-rep": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "old-customers": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "partner-list": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "prize-draw": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "small-cap": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "student-traffic": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "trade-fair": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "webinar": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "wide-audience": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "v2-recheck": {}
+ }
+}

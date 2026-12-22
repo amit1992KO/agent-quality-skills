@@ -77,7 +77,7 @@ Open your project, start a new session and say one of these:
 | 3. **Ship check** | How big a gain is worth shipping | One of five verdicts, with the cases behind it | [build-evals](skills/build-evals/SKILL.md), then [ship-check](skills/ship-check/SKILL.md) |
 | 4. **Result check** | Who gets the new version first | Whether the number moved, and whether the agent did it | [result-check](skills/result-check/SKILL.md) |
 
-Two more skills help along the way. [trace-what-matters](skills/trace-what-matters/SKILL.md) records what the agent saw when nobody can explain a decision. [continuous-improvement](skills/continuous-improvement/SKILL.md) picks what to work on next, and is still experimental.
+Two more skills help along the way. [trace-what-matters](skills/trace-what-matters/SKILL.md) records what the agent saw when nobody can explain a decision. [continuous-improvement](skills/continuous-improvement/SKILL.md) picks what to work on next. Both are experimental, because our tests show little or no gain from them yet.
 
 ## What a verdict looks like
 
@@ -96,7 +96,7 @@ Next           Keep regular. Fix this, and keep these cases in your tests.
 | --- | --- |
 | **Safe to trial** | A real gain, nothing lost, every limit held. Start small, and be ready to undo it. |
 | **Don't ship** | A limit broke, or something that worked stopped working. |
-| **Your call** | Better in one place and worse in another. It names the cases, you decide. |
+| **Your call** | Better in one place and worse in another. It names the cases or the kind of customer that lost, you decide. |
 | **No worthwhile gain** | It isn't better by the amount you said was worth it. |
 | **Can't tell yet** | Something is missing. The `Next` line says what. |
 
@@ -131,6 +131,8 @@ The last row is the honest cost. Small gains need more cases, and the tool says 
 
 The result check was tested the same way, on trials of an agent that did nothing. It gave that agent credit in 1 to 2% of them. In the same cheaper season, a before-and-after look said "moved" 76% of the time. [How the answer is worked out](skills/result-check/references/rules.md)
 
+**Do the skills themselves help?** We gave Claude the same invented tasks with and without them. The smaller model scored 0.85 with the skills and 0.60 without. The larger one scored 1.00 and 0.83. [Every score, including the ones that didn't improve](evals/README.md)
+
 A verdict covers the cases you tested. It can't speak for a situation nobody wrote down, and it is advice. You decide what ships.
 
 ## Questions
@@ -147,4 +149,4 @@ A verdict covers the cases you tested. It can't speak for a situation nobody wro
 
 ---
 
-[Worked example](examples/library/README.md) · [Glossary](docs/glossary.md) · [Extras](extras/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Library example](examples/library/README.md) · [Media-buying example, with a real model](examples/media-buying/README.md) · [Glossary](docs/glossary.md) · [Extras](extras/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)

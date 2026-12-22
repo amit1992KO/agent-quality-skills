@@ -5,6 +5,7 @@ pythonpath = [
   "skills/build-evals/scripts",
   "skills/ship-check/scripts",
   "extras/tracker",
+  "examples/media-buying"
 ]
 addopts = "-p no:cacheprovider"
 markers = [
@@ -25,6 +26,7 @@ extraPaths = [
   "skills/build-evals/scripts",
   "skills/ship-check/scripts",
   "extras/tracker",
+  "examples/media-buying"
 ]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"

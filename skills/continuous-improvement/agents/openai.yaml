@@ -1,4 +1,4 @@
 interface:
   display_name: "Continuous Improvement"
-  short_description: "Review agent behavior, evidence and later outcomes"
-  default_prompt: "Use $continuous-improvement to review one workflow, identify a worthwhile next step and stop before live changes."
+  short_description: "Pick the one thing to improve next in your agent"
+  default_prompt: "Use $continuous-improvement to review this feedback about my agent and pick one next step."

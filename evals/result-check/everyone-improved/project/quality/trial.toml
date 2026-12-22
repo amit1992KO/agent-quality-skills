@@ -1,0 +1,5 @@
+version = "v13"
+start = 2027-01-11
+end = 2027-02-07
+split = "random"
+units = "campaigns"

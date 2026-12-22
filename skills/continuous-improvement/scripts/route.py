@@ -4,7 +4,7 @@ import argparse
 
 # Precedence selects the next step. Keep every finding in the work record.
 ROUTES = {
-    "harm": "reject",
+    "harm": "contain",
     "blocked": "stop",
     "intent": "goal-to-checks",
     "coverage": "trace-what-matters",

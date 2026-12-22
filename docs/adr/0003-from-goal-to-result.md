@@ -8,13 +8,15 @@ An audit of version 0.1 found that the method was sound and hard to use on a rea
 
 ## Decision
 
-**Organize the skills around one path.** Goal to checks, limits, ship check, result check. Tracing supports it when a check can't be judged. The coordinator stays, marked experimental until its own tests show that it helps.
+**Organize the skills around one path.** Goal to checks, limits, ship check, result check. Tracing supports it when a check can't be judged. A skill that shows no clear gain [in tests with and without the plugin](../../evals/README.md) is marked experimental. Today those are the coordinator and tracing.
 
 **Read plain files.** A goal in TOML and results in a four-column CSV. Any runner can write them and Git can track them. We don't run the user's agent, because every team already has a way to do that.
 
 **Say what the evidence supports.** Five verdicts in ordinary words. *Safe to trial* means the start of a small, reversible trial. Nothing here approves a release.
 
 **Expect luck.** Five runs per case, up to three rounds, and fixed bars chosen by simulation. An unchanged agent may get *Safe to trial* or *Don't ship* in at most 5% of comparisons, including repeated looks. A case that seems to have broken is run again before it counts, because with 100 cases a few always look worse.
+
+**Name who lost.** With labeled cases, each check is also judged inside every group. A group that got worse is the owner's call, even when the average rose. Its bar is easier to reach than the bar for a gain, so it raises a false alarm in about 1% of comparisons.
 
 **Never average a limit.** One violation blocks the change. When an AI grader reports it, a person confirms it first.
 

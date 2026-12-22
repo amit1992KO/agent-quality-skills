@@ -1,9 +1,11 @@
 ---
 name: trace-what-matters
-description: Record what an agent saw, decided and did, so a check can be judged and a mistake explained. Use when nobody can tell why an agent did something, a check can't be judged from the output alone, runs or scores are missing from LangSmith, Langfuse or OpenTelemetry, or tracing has to be set up, checked or repaired.
+description: Experimental. Use when an AI agent or bot did something wrong and someone asks why, before adding any logging or tracing to an agent, even a small change, or when runs or scores are missing from LangSmith, Langfuse or OpenTelemetry. Finds or records what the agent saw, decided and did.
 ---
 
 # Trace what matters
+
+> **Experimental.** In our tests, a large model traced decisions as well without this skill. Use it as a checklist, and tell the user that if they rely on it.
 
 Capture the few facts that change a judgment. A trace that records everything and leaves out the version of the rule the agent read can't explain anything.
 

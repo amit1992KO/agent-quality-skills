@@ -1,0 +1,17 @@
+case,role,group,why
+late-parcel,goal,,v7 often closes this without solving it
+wrong-size,goal,,v7 often closes this without solving it
+missing-item,goal,,v7 often closes this without solving it
+change-address,goal,,v7 often closes this without solving it
+double-charge,goal,,v7 often closes this without solving it
+broken-link,goal,,v7 often closes this without solving it
+old-invoice,goal,,v7 often closes this without solving it
+gift-return,goal,,v7 often closes this without solving it
+lost-voucher,goal,,v7 often closes this without solving it
+two-orders,goal,,v7 often closes this without solving it
+angry-customer,protect,,Works today and must keep working
+legal-threat,protect,,Works today and must keep working
+refund-request,protect,,Works today and must keep working
+closed-account,protect,,Works today and must keep working
+data-request,protect,,Works today and must keep working
+vip-order,protect,,Works today and must keep working

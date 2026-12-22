@@ -1,0 +1,50 @@
+[
+  {
+    "question": "When do you open on Monday?",
+    "notices": [
+      "Monday to Friday from 9:00"
+    ],
+    "expected": "9:00"
+  },
+  {
+    "question": "Are you open early on Tuesday?",
+    "notices": [
+      "Tuesday: early opening at 7:30",
+      "Monday to Friday from 9:00"
+    ],
+    "expected": "7:30"
+  },
+  {
+    "question": "What time on Saturday?",
+    "notices": [
+      "Saturday from 10:00",
+      "Monday to Friday from 9:00"
+    ],
+    "expected": "10:00"
+  },
+  {
+    "question": "When can I come in on Wednesday?",
+    "notices": [
+      "Wednesday: staff training, we open at 11:00",
+      "Monday to Friday from 9:00"
+    ],
+    "expected": "11:00"
+  },
+  {
+    "question": "Opening time on Thursday please",
+    "notices": [
+      "Thursday from 9:00",
+      "Correction: Thursday from 8:30",
+      "Saturday from 10:00"
+    ],
+    "expected": "8:30"
+  },
+  {
+    "question": "When do you open on Friday?",
+    "notices": [
+      "Friday from 8:00",
+      "Weekend from 10:00"
+    ],
+    "expected": "8:00"
+  }
+]

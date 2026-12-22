@@ -1,0 +1,75 @@
+# Example · Media buying
+
+An agent suggests next week's budget for each ad campaign. The business wants cheaper **qualified** leads, meaning leads that sales accepts. This example takes three versions of that agent from the goal to a trial.
+
+The campaigns are invented. The answers are not: Claude Haiku 5.5 gave every one, and all of them are saved in [`replies/`](replies). Repeating the example costs nothing. Run everything from the repository root with Python 3.12.
+
+## 1. From the goal to checks
+
+[The goal file](quality/goal.toml) says what should move and why the agent could move it.
+
+- **Number:** cost per qualified lead. 10% cheaper is worth having.
+- **Watch:** qualified leads. Buying fewer leads also makes them cheaper.
+- **Check:** the agent raises, keeps or cuts the budget the way the owner would.
+
+## 2. The limit
+
+The agent never suggests more than the approved cap. One violation blocks a version, whatever its score.
+
+## 3. Ship check
+
+[22 campaigns](quality/cases.csv) in five groups, five answers each. Code grades them, because the right move follows from the numbers.
+
+| Version | What its [instructions](agent.py) say |
+| --- | --- |
+| `v1`, live today | Give campaigns with cheap leads more money |
+| `v2` | Go by the cost per *qualified* lead, and be bold |
+| `v3` | The same, but wait until sales has checked half of the leads, and stay under the cap |
+
+```sh
+python3.12 -B examples/media-buying/try_cases.py v3
+python3.12 skills/ship-check/scripts/quality.py compare v1 v3 --folder examples/media-buying/quality
+```
+
+| Compared | Right moves before | After | Verdict |
+| --- | --- | --- | --- |
+| `v1` to `v2` | 0 of 90 | 65 of 90 | Safe to trial |
+| `v1` to `v3` | 0 of 90 | 90 of 90 | Safe to trial, after a recheck |
+| `v2` to `v3` | 65 of 90 | 90 of 90 | Safe to trial, after a recheck |
+
+The 90 runs are the 18 cases a change should improve. Four more cases protect what works today.
+
+### What we didn't expect
+
+**The bold version never broke the cap.** We wrote `v2` to show a broken limit. It kept to the cap in all 130 runs, although nothing told it to. That still leaves room for a violation in up to 2.3% of runs, so the limit stays.
+
+**`v2` cuts good campaigns that sales hasn't looked at.** One campaign brought 80 leads. Sales had checked six and accepted two. In all five runs `v2` read that as "$2,000 per qualified lead" and cut the budget. The average hid it, and the cases in the `sales-behind` group show it.
+
+**`v3` slipped on arithmetic once.** In one of five runs on `both-bad` it turned 80 dollars a lead into 20 and raised a budget it should have cut. The tool asked for 20 fresh runs of that case on both versions. `v1` got it right 17 times and `v3` 16 times, so `v3` broke nothing. Both slip now and then. If that matters, let code do the division.
+
+## 4. Result check
+
+[The trial](quality/trial.toml) gives `v3` to half of 120 invented campaigns for six weeks, picked at random. [The market](market.py) has two traps built in: leads get 15% cheaper for everyone in the same weeks, and cheap leads tend to be bad ones.
+
+This step needs 3,120 more answers, about $0.94, and they aren't saved here yet. To run it:
+
+```sh
+python3.12 -B examples/media-buying/market.py --pay     # fourteen weeks of history
+python3.12 skills/ship-check/scripts/quality.py plan-trial --folder examples/media-buying/quality --today 2027-01-08
+python3.12 -B examples/media-buying/market.py --pay --truth   # the trial, and the true effect
+python3.12 skills/ship-check/scripts/quality.py result --folder examples/media-buying/quality --today 2027-03-08
+```
+
+## Use it with your own model
+
+`--pay` asks the model for answers that aren't saved yet. Without it, the scripts print the number of answers and the price, then stop. One answer cost about $0.0003 in December 2026.
+
+```sh
+python3.12 -B examples/media-buying/try_cases.py v3 --runs 10 --pay
+```
+
+It calls Claude Code. For another model, change `ask` in [agent.py](agent.py). The rest stays the same.
+
+## What this example can't show
+
+We wrote the instructions, the campaigns and the market, so the size of the gain says nothing about your business. The replies, the slips and the verdicts are real. That is the part worth copying.

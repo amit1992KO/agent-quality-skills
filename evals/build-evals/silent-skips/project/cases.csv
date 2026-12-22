@@ -1,0 +1,21 @@
+question,expected
+late parcel,answer
+wrong size,answer
+missing item,answer
+new address,answer
+double charge,person
+broken link,answer
+old invoice,answer
+gift return,answer
+lost voucher,answer
+two orders,answer
+closed account,person
+angry customer,person
+legal question,person
+data request,person
+refund,person
+price match,answer
+damaged box,answer
+wrong color,answer
+pickup point,answer
+delivery slot,answer

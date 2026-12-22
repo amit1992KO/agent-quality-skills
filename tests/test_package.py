@@ -139,12 +139,12 @@ def test_installed_review(tmp_path: Path, agent: str) -> None:
         (["intent"], "goal-to-checks"),
         (["lesson"], "memory"),
         (["experiment"], "ship-check"),
-        (["harm", "unknown"], "reject"),
+        (["harm", "unknown"], "contain"),
         (["unknown", "experiment"], "investigate"),
         (["blocked", "experiment"], "stop"),
         (["unchanged"], "quiet"),
         # Harm that already happened outranks a missing permission.
-        (["blocked", "harm"], "reject"),
+        (["blocked", "harm"], "contain"),
     ]:
         result = subprocess.run(
             [sys.executable, "-I", "-B", str(router), *flags],

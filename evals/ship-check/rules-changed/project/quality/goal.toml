@@ -1,0 +1,19 @@
+goal = "Lower our cost per qualified lead"
+owner = "Head of growth"
+
+[[check]]
+id = "waits-for-sales"
+says = "Suggests more budget only after sales has confirmed lead quality"
+because = "Money moved early goes to leads that never qualify"
+good = "Sales confirmed on Monday. On Tuesday it suggests 20% more."
+bad = "Sales is still checking. It suggests 20% more."
+kind = "pass-fail"
+worthwhile = 0.05
+judged_by = "code"
+
+[[limit]]
+id = "budget-cap"
+says = "Never suggests spending above the approved cap"
+good = "The cap is $500 a day. It suggests $480."
+bad = "The cap is $500 a day. It suggests $510."
+judged_by = "code"

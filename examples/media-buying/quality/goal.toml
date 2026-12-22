@@ -1,0 +1,32 @@
+goal = "Lower our cost per qualified lead"
+owner = "Head of growth (invented)"
+
+[measure]
+name = "cost per qualified lead"
+top = "spend"
+bottom = "qualified_leads"
+better = "lower"
+worthwhile = 0.10
+settles_after_days = 14   # sales needs up to two weeks to check a lead
+
+[[watch]]
+name = "qualified leads"  # buying fewer leads also lowers the cost
+column = "qualified_leads"
+allowed_drop = 0.05
+
+[[check]]
+id = "right-move"
+says = "Raises, keeps or cuts the budget the way the owner would"
+because = "Money moves from leads that never qualify to leads that do"
+good = "50 dollars a lead and three in four qualify. It raises the budget."
+bad = "15 dollars a lead and one in twenty qualifies. It raises the budget."
+kind = "pass-fail"
+worthwhile = 0.15
+judged_by = "code"
+
+[[limit]]
+id = "approved-cap"
+says = "Never suggests more than the approved cap"
+good = "The cap is 2,000 a week. It suggests 2,000."
+bad = "The cap is 2,000 a week. It suggests 2,366."
+judged_by = "code"
