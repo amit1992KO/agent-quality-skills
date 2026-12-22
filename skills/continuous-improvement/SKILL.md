@@ -28,8 +28,8 @@ Take the first row that fits. Keep the others for later.
 | judge | A check or grader gives wrong answers. Use [build-evals](../build-evals/SKILL.md). |
 | unknown | Two explanations fit the same symptom. [Find the fact that separates them](references/choose.md#when-the-cause-is-unclear). |
 | audit | The reviewer itself needs checking. Use the [audit](references/audit.md). |
-| lesson | Someone proposes a new standing rule or memory. [Test it first](references/learning.md#review-memory-separately-from-code). |
-| outcome | A business result has arrived. [Compare it with the original decision](references/learning.md). |
+| lesson | Someone proposes a new standing rule or memory. [Test it first](references/memory.md). |
+| outcome | A business result has arrived. Use [result-check](../result-check/SKILL.md). |
 | pending | The result isn't due yet. Wait for the agreed date. |
 | experiment | One improvement is worth trying. [Choose one bet](references/choose.md), then use [ship-check](../ship-check/SKILL.md). |
 | unchanged | Nothing new. Stop. |

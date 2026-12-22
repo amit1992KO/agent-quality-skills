@@ -18,6 +18,9 @@ The same word means the same thing in every skill, file and message.
 | Recheck | Fresh runs of a case that got worse, to rule out bad luck | 20 more runs of `disputed` |
 | Lock | A saved copy of the rules, so later changes are visible | `decisions/001-plan.json` |
 | Unknown | The evidence needed to judge is missing. It counts neither for nor against. | The reply was never recorded |
+| Trial | Using the new version on part of the real work for a set time | Half the branches, for four weeks |
+| Unit | What gets the new version or doesn't | One branch |
+| Segment | Units that are alike and are compared with each other | Large and small branches |
 | Settled | Enough time has passed for a business result to be final | 30 days after the visit |
 
 ## Verdicts
@@ -29,6 +32,24 @@ The same word means the same thing in every skill, file and message.
 | Your call | A real gain and a real loss. The owner weighs them. | none |
 | No worthwhile gain | It isn't better by the amount agreed as worthwhile | `insufficient_gain` |
 | Can't tell yet | Something is missing. `Next` says what. | `inconclusive` |
+
+## Answers about a result
+
+| Did the number move? | Meaning |
+| --- | --- |
+| Moved | Clearly better, and by an amount that may be worthwhile |
+| Didn't move enough | Any change is smaller than the worthwhile size |
+| Got worse | Clearly worse |
+| Can't tell yet | Too few results, or the answer isn't due |
+
+| Was it the agent? | Meaning |
+| --- | --- |
+| Likely | Clearly different from a group picked at random that didn't have it |
+| Possible | Clearly different from a group that a person picked |
+| Unlikely | Little difference between the groups |
+| Unknown | No other group, or people ignored the agent's advice |
+
+**At a cost** is added when a watch measure went past its limit.
 
 ## What an agent knew
 

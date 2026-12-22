@@ -10,6 +10,7 @@ Everything is plain text in the user's project, so any runner can write it and G
 | `runs/<version>-recheck.csv` | The user's test runner | When `compare` asks for it |
 | `reviews.csv` | A person | When an AI grader flags a limit |
 | `graders.csv` | A person | When an AI grader judges a check or limit |
+| `trial.toml`, `business.csv`, `groups.csv` | You and the owner | For a [trial](../../result-check/references/files.md) of a version on real work |
 | `decisions/` | `quality.py` | Never edit it. It is the history. |
 
 ## goal.toml
@@ -63,7 +64,7 @@ judged_by = "code"
 
 A **check** is something the change should improve. A **limit** must never break, and one violation blocks the change. `because`, `good` and `bad` explain a rule, so you can reword them at any time. Changing anything else after a comparison needs a new `lock`.
 
-`[measure]` and `[[watch]]` play no part in a ship check. They are read when you check the business result. Leave them out until the owner names a number.
+`[measure]` and `[[watch]]` play no part in a ship check. The [result check](../../result-check/SKILL.md) reads them. Leave them out until the owner names a number.
 
 Optional settings:
 

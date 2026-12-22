@@ -12,7 +12,7 @@ ROUTES = {
     "unknown": "investigate",
     "audit": "audit",
     "lesson": "memory",
-    "outcome": "reconcile",
+    "outcome": "result-check",
     "pending": "wait",
     "experiment": "ship-check",
     "unchanged": "quiet",

@@ -28,6 +28,13 @@ FILES = {
         "references/rules.md",
         "scripts/quality.py",
     ),
+    "result-check": (
+        "LICENSE",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/files.md",
+        "references/rules.md",
+    ),
     "trace-what-matters": (
         "LICENSE",
         "SKILL.md",
@@ -41,7 +48,7 @@ FILES = {
         "references/audit.md",
         "references/choose.md",
         "references/cycle.md",
-        "references/learning.md",
+        "references/memory.md",
         "scripts/route.py",
     ),
 }

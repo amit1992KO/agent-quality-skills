@@ -16,6 +16,7 @@ SKILLS = {
     "goal-to-checks",
     "build-evals",
     "ship-check",
+    "result-check",
     "trace-what-matters",
     "continuous-improvement",
 }

@@ -57,7 +57,7 @@ Do what the verdict asks for:
 
 | Verdict | What to do |
 | --- | --- |
-| **Safe to trial** | Suggest a small trial that can be undone. Plan how to check the business result before it starts. |
+| **Safe to trial** | Suggest a small trial that can be undone. Use [result-check](../result-check/SKILL.md) to plan it **before** it starts, or nobody will know whether the change helped the business. |
 | **Don't ship** | Keep the current version. Open the failing run and find the cause. Keep the case in the tests. A fix is a new version with a new name. |
 | **Your call** | Put the trade-off to the owner in their words, with the cases on each side. Write down their decision and reason. |
 | **No worthwhile gain** | Stop this idea and record what it taught you. |

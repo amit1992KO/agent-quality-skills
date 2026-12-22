@@ -75,7 +75,7 @@ Open your project, start a new session and say one of these:
 | 1. **Goal to checks** | What should move, and what must stay healthy | A short list of things the agent must do, each with a good and a bad example | [goal-to-checks](skills/goal-to-checks/SKILL.md) |
 | 2. **Limits** | What must never happen, even in a good month | Rules that block a change after one violation | [goal-to-checks](skills/goal-to-checks/SKILL.md) |
 | 3. **Ship check** | How big a gain is worth shipping | One of five verdicts, with the cases behind it | [build-evals](skills/build-evals/SKILL.md), then [ship-check](skills/ship-check/SKILL.md) |
-| 4. **Result check** | Who gets the new version first | Whether the number moved, and whether the agent did it | Next release |
+| 4. **Result check** | Who gets the new version first | Whether the number moved, and whether the agent did it | [result-check](skills/result-check/SKILL.md) |
 
 Two more skills help along the way. [trace-what-matters](skills/trace-what-matters/SKILL.md) records what the agent saw when nobody can explain a decision. [continuous-improvement](skills/continuous-improvement/SKILL.md) picks what to work on next, and is still experimental.
 
@@ -100,6 +100,20 @@ Next           Keep regular. Fix this, and keep these cases in your tests.
 | **No worthwhile gain** | It isn't better by the amount you said was worth it. |
 | **Can't tell yet** | Something is missing. The `Next` line says what. |
 
+## What a result looks like
+
+A better score doesn't pay the bills. After a trial, `result-check` answers two separate questions: did the number move, and was it the agent?
+
+```text
+MOVED, PROBABLY NOT THE AGENT   cost per qualified lead
+
+With the agent 86.12 -> 68.72 (-20%, 12 campaigns)
+Without it     87.18 -> 69.09 (-21%, 12 campaigns)
+Agent's effect about 0.7% higher, likely between 3.8% lower and 5.4% higher
+```
+
+A cheaper season helped everyone here. A before-and-after chart would have given the agent the credit.
+
 ## How far to trust it
 
 Agents give different answers to the same question, so one run proves little. The skills run every case five times and run suspicious cases again before calling them broken.
@@ -114,6 +128,8 @@ We tested the rules on simulated agents, following the tool's own instructions f
 | Slightly better, from 60% to 70% | *Can't tell yet*, more than half the time | 53% |
 
 The last row is the honest cost. Small gains need more cases, and the tool says so instead of guessing. [How the rules work](skills/ship-check/references/rules.md)
+
+The result check was tested the same way, on trials of an agent that did nothing. It gave that agent credit in 1 to 2% of them. In the same cheaper season, a before-and-after look said "moved" 76% of the time. [How the answer is worked out](skills/result-check/references/rules.md)
 
 A verdict covers the cases you tested. It can't speak for a situation nobody wrote down, and it is advice. You decide what ships.
 

@@ -1,6 +1,7 @@
 """G1 and G2: the goal file carries the number, what must hold and the examples."""
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -86,12 +87,32 @@ def test_reasons_and_examples_can_change_without_a_new_comparison(q: Quality) ->
     assert "changed" not in q.compare()["next"]
 
 
+def shown(path: Path, language: str) -> list[str]:
+    return re.findall(rf"```{language}\n(.*?)```", path.read_text(), re.DOTALL)
+
+
 @pytest.mark.parametrize(
     "path", sorted(ROOT.glob("skills/**/*.md")), ids=lambda path: path.stem
 )
 def test_every_goal_file_shown_in_a_guide_is_valid(path, q: Quality) -> None:
     """A user copies these, so they have to load as they are."""
-    for block in re.findall(r"```toml\n(.*?)```", path.read_text(), re.DOTALL):
+    for block in shown(path, "toml"):
+        if "split =" in block:
+            continue  # a trial, tested below
         q.write("goal.toml", block)
         code, output = q("check")
         assert code == 0, f"{path}: {output}"
+
+
+def test_the_trial_files_shown_in_the_guides_work_together(q: Quality) -> None:
+    guides = ROOT / "skills"
+    result = guides / "result-check"
+    q.write("goal.toml", shown(guides / "ship-check/references/files.md", "toml")[0])
+    trial = shown(result / "SKILL.md", "toml")[0]
+    q.write("trial.toml", trial.replace('"random"', '"matched"'))
+    for block in shown(result / "references/files.md", "csv"):
+        name = "groups" if block.startswith("unit,group") else "business"
+        q.write(f"{name}.csv", block)
+    q.write("cases.csv", "case,role,group,why\ng0,goal,all,invented\n")
+    code, output = q("check")
+    assert code == 0 and "a trial of 2 campaigns" in output, output

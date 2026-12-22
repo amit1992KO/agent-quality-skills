@@ -1,4 +1,5 @@
-"""Turn a goal into checked files, then compare two versions of an agent.
+"""Turn a goal into checked files, compare two versions of an agent, then check
+whether the business number moved and whether the agent moved it.
 
 Reads plain files in a `quality/` folder. Uses only the standard library.
 Never deploys, spends money or contacts a service. A verdict is advice.
@@ -26,8 +27,9 @@ import re
 import textwrap
 import tomllib
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from dataclasses import asdict, dataclass, field, replace
+from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from statistics import NormalDist, fmean, variance
 from typing import Any
@@ -244,6 +246,7 @@ TOP_KEYS = (
     "grader_test",
 )
 SHARE = "share"  # a number above 0 and up to 1
+DAY = "day"
 DIRECTIONS = ("higher", "lower")
 CHECK_KEYS: Mapping[str, object] = {
     "id": str,
@@ -275,6 +278,15 @@ WATCH_KEYS: Mapping[str, object] = {
     "allowed_drop": SHARE,
     "allowed_rise": SHARE,
 }
+SPLITS = ("random", "matched", "none")
+TRIAL_KEYS: Mapping[str, object] = {
+    "version": str,
+    "start": DAY,
+    "end": DAY,
+    "split": SPLITS,
+    "units": str,
+    "advice_used": SHARE,
+}
 
 
 def read_entry(
@@ -305,6 +317,12 @@ def read_entry(
                 clean[key] = float(value)
             else:
                 fix = "Use a share above 0 and up to 1, such as 0.05 for 5%."
+                problems.add(where, f"{key} is {value!r}.", fix)
+        elif kind is DAY:
+            if type(value) is date:
+                clean[key] = value
+            else:
+                fix = "Use a date without quotes, such as 2027-01-31."
                 problems.add(where, f"{key} is {value!r}.", fix)
         elif kind is int:
             if type(value) is int and value > 0:
@@ -817,6 +835,11 @@ class Decisions:
                 cases = parse_cases(record["cases"], path, goal, problems)
                 return Plan(name, record["locked"], record["why"], goal, cases)
         return None
+
+    def of(self, kind: str) -> list[tuple[str, Json]]:
+        return [
+            (file, record) for file, record in self.records if record["type"] == kind
+        ]
 
     def comparisons(self, current: str, new: str) -> list[Json]:
         return [
@@ -1359,6 +1382,14 @@ TITLES = {
 }
 
 
+def lay_out(lines: list[str], label: str, *body: str) -> None:
+    """Add a label with its text in a second column."""
+    for part in body:
+        for line in textwrap.wrap(part, 75, break_long_words=False) or [""]:
+            lines.append(f"{label:<15}{line}".rstrip())
+            label = ""
+
+
 def show(result: Json) -> str:
     old, new = result["current"], result["new"]
     title = f"{result['verdict'].upper()}   {old} -> {new}"
@@ -1366,11 +1397,7 @@ def show(result: Json) -> str:
         title += f"   round {result['round']} of {ROUNDS}"
     lines = [title, ""]
 
-    def add(label: str, *body: str) -> None:
-        for part in body:
-            for line in textwrap.wrap(part, 75, break_long_words=False) or [""]:
-                lines.append(f"{label:<15}{line}".rstrip())
-                label = ""
+    add = partial(lay_out, lines)
 
     for row in result["limits"]:
         (a, n), (b, m) = row["current"], row["new"]
@@ -1448,6 +1475,1016 @@ def show(result: Json) -> str:
     return "\n".join(lines)
 
 
+# Step 4. Did the number move, and was it the agent?
+
+
+MOVED, FELL, STILL = "Moved", "Got worse", "Didn't move enough"
+LIKELY, POSSIBLE, UNLIKELY, UNKNOWN = "Likely", "Possible", "Unlikely", "Unknown"
+WITH, WITHOUT = "agent", "usual"  # the two groups in groups.csv
+LEAST = 5  # units in each group. With fewer, luck alone can look like an effect.
+# How often a range should contain the truth. A trial is read twice, early and at the
+# end, so each look is stricter than 95% to keep false credit under 5% over both.
+SURE = 0.97
+POWER = 0.8  # how often a trial should notice a change of the stated size
+MONTH = 30
+
+
+@dataclass(frozen=True)
+class Trial:
+    version: str
+    start: date
+    end: date
+    split: str
+    units: str = "units"
+    advice_used: float | None = None
+
+    @property
+    def days(self) -> int:
+        return (self.end - self.start).days + 1
+
+    @property
+    def before(self) -> Span:
+        """The same number of days, right before the trial."""
+        return Span(self.start - timedelta(days=self.days), self.start - ONE_DAY)
+
+
+ONE_DAY = timedelta(days=1)
+
+
+@dataclass(frozen=True)
+class Span:
+    first: date
+    last: date
+
+    @property
+    def days(self) -> int:
+        return (self.last - self.first).days + 1
+
+    def __contains__(self, day: date) -> bool:
+        return self.first <= day <= self.last
+
+
+@dataclass(frozen=True)
+class Business:
+    """Real results: one row for each unit and date."""
+
+    path: Path
+    rows: Mapping[str, Mapping[date, Mapping[str, float | None]]]
+    segments: Mapping[str, str]
+
+    def total(self, unit: str, column: str, span: Span) -> float:
+        days = self.rows.get(unit, {})
+        return sum(row[column] or 0 for day, row in days.items() if day in span)
+
+    def dates(self) -> list[date]:
+        return sorted({day for days in self.rows.values() for day in days})
+
+
+@dataclass(frozen=True)
+class Movement:
+    """How a number moved from one period to the next, for one group."""
+
+    before: float
+    now: float
+    parts: tuple[tuple[float, float], ...]  # each segment's variance and unit count
+
+
+def read_trial(folder: Path) -> Trial:
+    path, problems = folder / "trial.toml", Problems()
+    text = read_text(path, "Write down the trial first, in this file.")
+    try:
+        raw = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise FileProblem(f"{path}: {error}. Fix that line.") from None
+    required = ("version", "start", "end", "split")
+    clean = read_entry(str(path), raw, TRIAL_KEYS, required, problems)
+    if {"start", "end"} <= clean.keys() and clean["end"] <= clean["start"]:
+        problems.add(str(path), "end isn't after start.", "Correct one of the dates.")
+    problems.stop()
+    return Trial(**clean)
+
+
+def read_business(folder: Path, columns: Sequence[str]) -> Business:
+    path, problems = folder / "business.csv", Problems()
+    text = read_text(path, "Export one row for each unit and date into this file.")
+    rows: dict[str, dict[date, dict[str, float | None]]] = {}
+    segments: dict[str, str] = {}
+    for number, row in table(text, path, ("date", "unit", *columns), problems):
+        where, unit = f"{path}, row {number}", row["unit"]
+        try:
+            day = date.fromisoformat(row["date"])
+        except ValueError:
+            fix = "Write it like 2027-01-31."
+            problems.add(where, f"date is '{row['date']}'.", fix)
+            continue
+        if not unit:
+            problems.add(where, "unit is empty.", "Name what this row belongs to.")
+            continue
+        values: dict[str, float | None] = {}
+        for column in columns:
+            value, wrong = read_amount(row[column])
+            if wrong:
+                problems.add(where, f"{column} {wrong}", "Use a number such as 1200.5.")
+            values[column] = value
+        if (values.get("advice_used") or 0) > (values.get("advice") or 0):
+            fix = "Count only advice from the same row."
+            problems.add(where, "advice_used is higher than advice.", fix)
+        if day in rows.setdefault(unit, {}):
+            fix = "Keep one row, or add them together."
+            problems.add(where, f"{unit} appears twice on {day}.", fix)
+        rows[unit][day] = values
+        segment = row.get("segment", "")
+        if segments.setdefault(unit, segment) != segment:
+            problems.add(
+                where,
+                f"{unit} is in segment '{segment}' and in '{segments[unit]}'.",
+                "Keep each unit in one segment for the whole file.",
+            )
+    problems.stop()
+    return Business(path, rows, segments)
+
+
+def read_amount(text: str) -> tuple[float | None, str]:
+    """Return the amount, or what is wrong with it. An empty one is unknown."""
+    if not text:
+        return None, ""
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        return None, f"is '{text}', which isn't a number."
+    return (None, f"is {text}, which is below 0.") if value < 0 else (value, "")
+
+
+def read_groups(path: Path) -> dict[str, str]:
+    problems = Problems()
+    groups: dict[str, str] = {}
+    text = read_text(path, f"List every unit with its group, {WITH} or {WITHOUT}.")
+    for number, row in table(text, path, ("unit", "group"), problems):
+        where = f"{path}, row {number}"
+        if row["group"] not in (WITH, WITHOUT):
+            fix = f"Use {WITH} or {WITHOUT}."
+            problems.add(where, f"group is '{row['group']}'.", fix)
+        if row["unit"] in groups:
+            problems.add(where, f"{row['unit']} appears twice.", "Remove one.")
+        groups[row["unit"]] = row["group"]
+    problems.stop()
+    return groups
+
+
+ADVICE = ("advice", "advice_used")
+
+
+def columns_needed(goal: Goal) -> list[str]:
+    assert goal.measure
+    names = [goal.measure.top, goal.measure.bottom, *(w.column for w in goal.watch)]
+    return list(dict.fromkeys(name for name in names if name))
+
+
+def smallest_together(
+    segments: Mapping[str, str], groups: Mapping[str, str]
+) -> dict[str, str]:
+    """Join segments that are too small to compare on their own."""
+    parts: dict[str, list[str]] = {}
+    for unit in groups:
+        parts.setdefault(segments[unit], []).append(unit)
+
+    def enough(units: list[str]) -> bool:
+        sides = [sum(groups[u] == side for u in units) for side in (WITH, WITHOUT)]
+        return min(sides if WITHOUT in groups.values() else sides[:1]) >= 2
+
+    while len(parts) > 1 and not all(map(enough, parts.values())):
+        first, second = sorted(parts, key=lambda name: (len(parts[name]), name))[:2]
+        parts[f"{first or 'none'} + {second or 'none'}"] = parts.pop(first) + parts.pop(
+            second
+        )
+    return {unit: name for name, units in parts.items() for unit in units}
+
+
+def split_at_random(
+    trial: Trial, units: Sequence[str], segments: Mapping[str, str]
+) -> dict[str, str]:
+    """Shuffle each segment and give half to the agent.
+
+    The shuffle depends only on the names, version and start date. Planning again
+    can't produce a luckier split, and anyone can repeat it.
+    """
+
+    def order(unit: str) -> str:
+        text = "\n".join((trial.version, str(trial.start), unit, *sorted(units)))
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    ranked = sorted(units, key=lambda unit: (segments[unit], order(unit)))
+    # Alternating through the whole list keeps odd-sized segments balanced overall.
+    first = int(order("")[0], 16) % 2
+    return {unit: (WITH, WITHOUT)[(i + first) % 2] for i, unit in enumerate(ranked)}
+
+
+# Measuring a movement
+
+
+def movement(
+    business: Business,
+    columns: tuple[str, str],
+    parts: Mapping[str, Sequence[str]],
+    weights: Mapping[str, float],
+    before: Span,
+    now: Span,
+) -> Movement:
+    """Work out a number from totals in each segment, combined with fixed weights.
+
+    Without a bottom column, the number is the total for a unit in 30 days. The
+    variance comes from how differently the units behaved, not from the row count.
+
+    A few giants tell less than many equal units. So each unit's pull grows with its
+    share, and `worth` counts how many equal units the segment amounts to. Without
+    this, a useless agent got credit in 12% of simulated trials instead of 3%.
+    """
+    top, bottom = columns
+
+    def under(unit: str, span: Span) -> float:
+        return business.total(unit, bottom, span) if bottom else span.days / MONTH
+
+    values: dict[Span, float] = {}
+    pulls: dict[str, dict[str, float]] = {name: {} for name in parts}
+    worth: dict[str, float] = {name: math.inf for name in parts}
+    for span, sign in ((before, -1), (now, 1)):
+        rates, below, above = {}, {}, {}
+        for name, units in parts.items():
+            below[name] = sum(under(unit, span) for unit in units)
+            above[name] = sum(business.total(unit, top, span) for unit in units)
+            if weights[name] and not below[name]:
+                raise ZeroDivisionError(f"{bottom} adds up to 0")
+            rates[name] = above[name] / below[name] if below[name] else 0.0
+        values[span] = sum(weights[name] * rates[name] for name in parts)
+        if not values[span]:
+            raise ZeroDivisionError(f"{top} adds up to 0")
+        for name, units in parts.items():
+            scale = weights[name] / (below[name] or 1) / values[span]
+            squares = 0.0
+            for unit in units:
+                over, base = business.total(unit, top, span), under(unit, span)
+                share = max(over / (above[name] or 1), base / (below[name] or 1))
+                squares += share**2
+                pull = (over - rates[name] * base) * scale
+                pull /= math.sqrt(max(1 - share, 0.01))
+                pulls[name][unit] = pulls[name].get(unit, 0) + sign * pull
+            worth[name] = min(worth[name], 1 + 1 / squares if squares else math.inf)
+    spread = tuple(
+        (sum(pull**2 for pull in found.values()), min(worth[name], len(found)))
+        for name, found in pulls.items()
+    )
+    return Movement(values[before], values[now], spread)
+
+
+def fixed_weights(
+    business: Business, bottom: str, strata: Mapping[str, str], before: Span
+) -> dict[str, float]:
+    """Each segment's share before the trial. A changing mix can't move the result."""
+    sums: dict[str, float] = dict.fromkeys(strata.values(), 0.0)
+    for unit, name in strata.items():
+        sums[name] += business.total(unit, bottom, before) if bottom else 1
+    total = sum(sums.values())
+    if not total:
+        raise ZeroDivisionError(f"{bottom} adds up to 0")
+    return {name: value / total for name, value in sums.items()}
+
+
+def within(t: float, freedom: int) -> float:
+    """Return the share of Student's t distribution between -t and t."""
+    angle = math.atan(t / math.sqrt(freedom))
+    cosine, total = math.cos(angle), 0.0
+    term = cosine if freedom % 2 else 1.0
+    for step in range(1 + freedom % 2, freedom, 2):
+        total += term
+        term *= cosine**2 * step / (step + 1)
+    if freedom % 2:
+        return 2 / math.pi * (angle + math.sin(angle) * total)
+    return math.sin(angle) * total
+
+
+def reach(share: float, freedom: int) -> float:
+    """How many standard errors either way hold this share of the results."""
+    low, high = 0.0, 1e4
+    for _ in range(80):
+        middle = (low + high) / 2
+        low, high = (middle, high) if within(middle, freedom) < share else (low, middle)
+    return high
+
+
+def freedom(parts: Sequence[tuple[float, float]]) -> int:
+    """Welch's approximation, so a small and uneven group widens the range."""
+    total = sum(spread for spread, _ in parts)
+    if not total:
+        return max(1, int(sum(count - 1 for _, count in parts)))
+    return max(1, int(total**2 / sum(s**2 / (count - 1) for s, count in parts)))
+
+
+def ranged(log_change: float, parts: Sequence[tuple[float, float]]) -> Json:
+    margin = reach(SURE, freedom(parts)) * math.sqrt(sum(s for s, _ in parts))
+    margin = min(margin, 20.0)  # anything wider says nothing and would overflow
+    change, low, high = (math.expm1(log_change + part) for part in (0, -margin, margin))
+    return {"change": change, "low": low, "high": high}
+
+
+def direction(about: Measure, found: Json) -> str:
+    """Judge a range by the ends that fit it, not by its middle."""
+    least, most = found["low"], found["high"]
+    if about.better == "lower":
+        least, most = -most, -least
+    if most < about.worthwhile:
+        return "worse" if most < 0 else "small"
+    return "better" if least > 0 else "unclear"
+
+
+# Planning
+
+
+def detectable(
+    goal: Goal,
+    trial: Trial,
+    business: Business,
+    groups: Mapping[str, str],
+    strata: Mapping[str, str],
+    today: date,
+) -> tuple[float, int] | None:
+    """Estimate the smallest change the trial would notice, from settled history.
+
+    Compares two neighboring periods in which nothing was tried. Returns the change
+    and the days in each period, or None without enough history.
+    """
+    assert goal.measure
+    settled = today - timedelta(days=goal.measure.settles_after_days)
+    dates = [day for day in business.dates() if day <= min(settled, trial.start)]
+    if len(dates) < 2:
+        return None
+    step = usual_step(dates)
+    room = (dates[-1] - dates[0]).days + step
+    days = min(trial.days, room // 2 // step * step)
+    if not days:
+        return None
+    middle = dates[-1] - timedelta(days=days)
+    before = Span(middle - timedelta(days=days - 1), middle)
+    now = Span(middle + ONE_DAY, dates[-1])
+    parts = by_stratum(strata, strata)
+    try:
+        found = movement(
+            business,
+            (goal.measure.top, goal.measure.bottom),
+            parts,
+            fixed_weights(business, goal.measure.bottom, strata, before),
+            before,
+            now,
+        )
+    except ZeroDivisionError:
+        return None
+    spreads = []
+    for (spread, worth), units in zip(found.parts, parts.values(), strict=True):
+        for side in (WITH, WITHOUT):
+            if members := sum(groups[unit] == side for unit in units):
+                portion = members / len(units)
+                spreads.append((spread / portion, max(worth * portion, 1.1)))
+    error = math.sqrt(sum(spread for spread, _ in spreads))
+    free = freedom(spreads)
+    size = (reach(SURE, free) + reach(2 * POWER - 1, free)) * error
+    lower = goal.measure.better == "lower"
+    return (-math.expm1(-size) if lower else math.expm1(size)), days
+
+
+def usual_step(dates: Sequence[date]) -> int:
+    """Days between rows: 1 for daily results, 7 for weekly ones."""
+    gaps = sorted((b - a).days for a, b in zip(dates, dates[1:], strict=False))
+    return gaps[len(gaps) // 2] if gaps else 1
+
+
+def by_stratum(strata: Mapping[str, str], units: Iterable[str]) -> dict[str, list[str]]:
+    parts: dict[str, list[str]] = {}
+    for unit in units:
+        parts.setdefault(strata[unit], []).append(unit)
+    return parts
+
+
+def rules_of(goal: Goal, trial: Trial, groups: Mapping[str, str]) -> Json:
+    """Everything that would change the answer, in a form that can be saved."""
+    return {
+        "goal.toml measure": asdict(goal.measure) if goal.measure else None,
+        "goal.toml watch": [asdict(watch) for watch in goal.watch],
+        "trial.toml": {k: str(v) for k, v in asdict(trial).items() if v is not None},
+        "groups.csv": dict(sorted(groups.items())),
+    }
+
+
+def read_goal(folder: Path) -> tuple[Goal, Measure]:
+    path, problems = folder / "goal.toml", Problems()
+    goal = parse_goal(read_text(path, "Start with goal-to-checks."), path, problems)
+    problems.stop()
+    if not goal.measure:
+        raise FileProblem(
+            f"{path}: has no [measure]. Add the business number this trial should "
+            "move, as shown in the ship-check guide to files."
+        )
+    return goal, goal.measure
+
+
+def run_plan_trial(args: argparse.Namespace) -> int:
+    folder, today = args.folder, args.today or date.today()
+    goal, about = read_goal(folder)
+    trial = read_trial(folder)
+    business = read_business(folder, columns_needed(goal))
+    dates = business.dates()
+    recent = min(trial.before.last, dates[-1] if dates else today)
+    window = Span(recent - timedelta(days=trial.days - 1), recent)
+    units = sorted(
+        u for u, days in business.rows.items() if any(d in window for d in days)
+    )
+    if not units:
+        raise FileProblem(
+            f"{business.path}: has no rows before {trial.start}. The trial needs the "
+            f"{trial.days} days before it to compare with."
+        )
+    decisions, path = Decisions(folder), folder / "groups.csv"
+    earlier = [r for _, r in decisions.of("trial") if r["version"] == trial.version]
+    if trial.split == "random":
+        groups = split_at_random(trial, units, business.segments)
+        known = [groups, *(r["rules"]["groups.csv"] for r in earlier)]
+        if path.exists() and read_groups(path) not in known:
+            raise FileProblem(
+                f"{path}: already holds groups that this trial didn't make. Move it "
+                'away for a new random split, or use split = "matched" to keep it.'
+            )
+    elif trial.split == "matched":
+        groups = read_groups(path)
+        if gone := sorted(set(units) ^ set(groups)):
+            raise FileProblem(
+                f"{path}: {', '.join(gone[:5])} should be in this file and in the "
+                f"latest rows of {business.path.name}. Add the missing lines or remove "
+                "the extra ones."
+            )
+    else:
+        groups = dict.fromkeys(units, WITH)
+    rules = rules_of(goal, trial, groups)
+    latest = decisions.of("trial")[-1:]
+    file = latest[0][0] if latest and latest[0][1]["rules"] == rules else ""
+    if trial.split == "random" and today > trial.start and not file:
+        raise FileProblem(
+            f"{folder / 'trial.toml'}: start was {trial.start}. A random split has to "
+            "be made before the trial starts. Pick a later start."
+        )
+    strata = smallest_together(business.segments, groups)
+    sizes = {side: list(groups.values()).count(side) for side in (WITH, WITHOUT)}
+    few = sizes[WITH] < LEAST or (trial.split != "none" and sizes[WITHOUT] < LEAST)
+    found = None if few else detectable(goal, trial, business, groups, strata, today)
+    plan: Json = {
+        "version": trial.version,
+        "rules": rules,
+        "strata": strata,
+        "late": today > trial.start,
+        "detectable": found[0] if found else None,
+    }
+    again = len(earlier) + (not file)
+    if trial.split == "random":
+        with path.open("w", newline="", encoding="utf-8") as stream:
+            csv.writer(stream).writerows([("unit", "group"), *sorted(groups.items())])
+    saved = file or decisions.add(f"trial-{trial.version}", {"type": "trial", **plan})
+
+    warnings = []
+    if few:
+        warnings.append(
+            f"Too few {trial.units} to answer the question. Use at least {LEAST} in "
+            "each group, or luck alone can look like an effect."
+        )
+    elif not found:
+        warnings.append(
+            "The smallest change it could detect is unknown, because there aren't two "
+            f"periods of settled results in {business.path.name}. Add older rows."
+        )
+    elif found[0] > about.worthwhile:
+        need = math.log1p(-found[0] if about.better == "lower" else found[0])
+        want = -about.worthwhile if about.better == "lower" else about.worthwhile
+        times = (need / math.log1p(want if want > -1 else -0.999)) ** 2
+        warnings.append(
+            f"This trial would often miss a change of {percent(about.worthwhile)}, "
+            "which you said is worth having. It needs about "
+            f"{max(2, math.ceil(times))} times as many {trial.units} or more time."
+        )
+    if trial.split == "none":
+        warnings.append(
+            "Without a comparison group, the cause will stay unknown even if the "
+            'number moves. Use split = "random" if you can.'
+        )
+    if plan["late"] and not file:
+        warnings.append(
+            "This plan was made after the start, so the groups could have been picked "
+            "by someone who had seen results."
+        )
+    ready = trial.end + timedelta(days=about.settles_after_days)
+    if args.json:
+        kept = {"file": saved, "groups": sizes, "ready": str(ready)}
+        print(json.dumps(plan | kept | {"warnings": warnings}, indent=2))
+        return 0
+    lines = [f"TRIAL PLANNED   {trial.version}   {trial.start} to {trial.end}", ""]
+    add = partial(lay_out, lines)
+    add("Measure", f"{about.name}, {about.better} is better")
+    split = f"{sizes[WITH]} with the agent"
+    if sizes[WITHOUT]:
+        how = "at random" if trial.split == "random" else "by you"
+        split += f", {sizes[WITHOUT]} without it. Picked {how}, in groups.csv."
+    add("Groups", f"{len(groups)} {trial.units}: {split}")
+    names = [name for name in dict.fromkeys(strata.values()) if name]
+    if len(names) > 1:
+        add("Compared", f"Within {', '.join(names)}")
+    if found:
+        text = f"A change of about {percent(found[0])} or more, 4 times out of 5"
+        text += f". Estimated from two periods of {found[1]} days."
+        if found[1] < trial.days:
+            text += " Older rows would make this more exact."
+        add("Could detect", text)
+    for warning in warnings:
+        add("Warning", warning)
+    if again > 1:
+        add("Note", f"A trial of {trial.version} has now been planned {again} times.")
+    verdict = next(
+        (
+            r["result"]["verdict"]
+            for _, r in reversed(decisions.of("comparison"))
+            if r["new"] == trial.version
+        ),
+        None,
+    )
+    if verdict != SAFE:
+        said = f"says {verdict}" if verdict else "hasn't been run"
+        add("Note", f"The ship check of {trial.version} {said}.")
+    if trial.split != "none":
+        add("Next", f"Use {trial.version} only for the {WITH} group until {trial.end}.")
+    add(
+        "" if trial.split != "none" else "Next",
+        f"The last results settle on {ready}. Then run result.",
+    )
+    word = "Already planned" if file else "Saved"
+    lines += ["", f"{word} in decisions/{saved}. Changing the rules needs a new plan."]
+    print("\n".join(lines))
+    return 0
+
+
+# Reading the answer
+
+
+def gaps_in(
+    business: Business,
+    trial: Trial,
+    groups: Mapping[str, str],
+    columns: Sequence[str],
+    now: Span,
+) -> tuple[list[str], list[str]]:
+    """Return what blocks an answer, and what only deserves a note."""
+    missing, notes = [], []
+    dates = [day for day in business.dates() if day in now]
+    known = business.dates()
+    step = usual_step(known)
+    if not dates or dates[-1] + timedelta(days=step) <= now.last:
+        stop = max((day for day in known if day <= now.last), default=None)
+        where = f"stops on {stop}" if stop else "is empty"
+        return [f"{business.path.name} {where}. Add rows up to {now.last}."], []
+    for span, words in ((trial.before, "before"), (now, "during")):
+        absent = [
+            unit
+            for unit in groups
+            if not any(day in span for day in business.rows.get(unit, {}))
+        ]
+        if absent:
+            missing.append(
+                f"No rows {words} the trial for {', '.join(absent[:5])}"
+                f"{f' and {len(absent) - 5} more' if len(absent) > 5 else ''}. "
+                "If nothing happened, add a row with 0."
+            )
+        for column in columns:
+            if column.startswith("advice") and span is not now:
+                continue
+            empty = [
+                f"{unit} on {day}"
+                for unit in groups
+                for day, row in sorted(business.rows.get(unit, {}).items())
+                if day in span
+                and row[column] is None
+                and not (column.startswith("advice") and groups[unit] == WITHOUT)
+            ]
+            if empty:
+                more = f" and {len(empty) - 3} more" if len(empty) > 3 else ""
+                missing.append(f"{column} is empty for {', '.join(empty[:3])}{more}.")
+    if not missing:
+        full = len(groups) * len(dates)
+        have = sum(day in now for unit in groups for day in business.rows[unit])
+        if have < full:
+            notes.append(
+                f"{full - have} of {full} expected rows are absent. They count as "
+                "nothing happened. Add them if something did."
+            )
+    return missing, notes
+
+
+def headline(number: str, agent: str, effect: str, tested: bool, cost: bool) -> str:
+    """Say both answers in one line. `effect` is what the agent did to the number."""
+    words = {
+        MOVED: "MOVED",
+        FELL: "GOT WORSE",
+        STILL: "DIDN'T MOVE ENOUGH",
+        UNCLEAR: "CAN'T TELL IF IT MOVED",
+    }[number]
+    how = "POSSIBLY" if agent == POSSIBLE else "LIKELY"
+    if not tested:
+        cause = "AGENT NOT REALLY TESTED"
+    elif agent == UNKNOWN:
+        cause = "CAUSE UNKNOWN"
+    elif agent == UNCLEAR:
+        if number == UNCLEAR:
+            return "CAN'T TELL YET"
+        cause = "CAN'T TELL IF IT WAS THE AGENT"
+    elif agent == UNLIKELY:
+        cause = "PROBABLY NOT THE AGENT"
+        if number in (STILL, UNCLEAR):
+            cause = "THE AGENT CHANGED LITTLE"
+    elif (effect, number) in (("better", MOVED), ("worse", FELL)):
+        cause = f"{how} THE AGENT"
+    elif effect == "better":
+        less = "LESS THAN" if number == FELL else "BUT BETTER THAN"
+        cause = (
+            f"{how} {less} WITHOUT THE AGENT"
+            if how == "POSSIBLY"
+            else (f"{less} WITHOUT THE AGENT")
+        )
+    else:
+        cause = "BUT WORSE THAN WITHOUT THE AGENT"
+    return f"{words}, {cause}{', AT A COST' if cost else ''}"
+
+
+def next_step(result: Json, effect: str, behaved: bool | None) -> str:
+    """Combine what the tests said about behavior with what the number did."""
+    version, name = result["version"], result["measure"]
+    agent, number = result["agent"], result["number"]
+    if result["tested"] is False:
+        return (
+            f"Find out why people set the advice aside. This says nothing about "
+            f"whether {version} works."
+        )
+    if agent == UNKNOWN:
+        return (
+            f"Give {version} to half of the {result['units']}, picked at random, to "
+            "learn whether the agent did this."
+        )
+    if effect == "worse":
+        return f"Stop using {version} and look for the behavior that did this."
+    if result["cost"]:
+        return (
+            f"Decide whether the gain is worth what happened to "
+            f"{' and '.join(result['cost'])}. That is the goal owner's call."
+        )
+    if effect == "better":
+        if behaved:
+            return (
+                f"Keep {version}. Add the behavior that improved to cases.csv as "
+                "protect cases, so a later change can't undo it."
+            )
+        return (
+            f"Keep {version}. No saved ship check shows which behavior improved, so "
+            "find it and add a check for it."
+        )
+    if effect == "unclear":
+        return (
+            f"Repeat the trial with more {result['units']} or more time. This one "
+            f"can't separate the agent from chance."
+        )
+    if behaved:
+        return (
+            f"{version} behaves better, but {name} hardly noticed. The `because` in "
+            "goal.toml is probably wrong. Go back to goal-to-checks and pick another."
+        )
+    credit = (
+        "Don't credit the agent. Something else moved it. " if number == MOVED else ""
+    )
+    return f"{credit}Drop {version}, or find out what stopped it from helping."
+
+
+def work_out(
+    goal: Goal,
+    about: Measure,
+    trial: Trial,
+    business: Business,
+    groups: Mapping[str, str],
+    strata: Mapping[str, str],
+    now: Span,
+    behaved: bool | None,
+) -> Json:
+    """Answer both questions from the settled rows."""
+    before, columns = trial.before, (about.top, about.bottom)
+    sides = {
+        side: by_stratum(strata, [u for u in strata if groups[u] == side])
+        for side in (WITH, WITHOUT)
+    }
+    weights = fixed_weights(business, about.bottom, strata, before)
+    moves, shown = {}, {}
+    for side, parts in sides.items():
+        if parts:
+            found = movement(business, columns, parts, weights, before, now)
+            moves[side] = found
+            shown[side] = {
+                "before": found.before,
+                "now": found.now,
+                "units": sum(map(len, parts.values())),
+            } | ranged(math.log(found.now / found.before), found.parts)
+
+    advice = None
+    if trial.advice_used:
+        mine = [unit for unit in strata if groups[unit] == WITH]
+        given, used = (
+            sum(business.total(unit, column, now) for unit in mine) for column in ADVICE
+        )
+        advice = {"used": used, "given": given, "needed": trial.advice_used}
+    tested = None
+    if advice:
+        tested = advice["given"] > 0 and (
+            advice["used"] / advice["given"] >= advice["needed"]
+        )
+
+    effect, fact = "unclear", None
+    agent = UNKNOWN
+    enough = min(side["units"] for side in shown.values()) >= LEAST
+    if WITHOUT in moves:
+        a, b = moves[WITH], moves[WITHOUT]
+        change = math.log(a.now / a.before) - math.log(b.now / b.before)
+        fact = ranged(change, (*a.parts, *b.parts))
+        effect = direction(about, fact) if enough else "unclear"
+        fact["helped"] = effect == "better"
+        credit = LIKELY if trial.split == "random" else POSSIBLE
+        agent = {"small": UNLIKELY, "unclear": UNCLEAR}.get(effect, credit)
+    if tested is False:
+        agent = UNKNOWN
+    number = {
+        "better": MOVED,
+        "worse": FELL,
+        "small": STILL,
+        "unclear": UNCLEAR,
+    }[direction(about, shown[WITH]) if enough else "unclear"]
+
+    watched = [watch_one(w, business, sides, strata, before, now) for w in goal.watch]
+    cost = [row["name"] for row in watched if row["over"]]
+    result: Json = {
+        "number": number,
+        "agent": agent,
+        "tested": tested,
+        "measure": about.name,
+        "better": about.better,
+        "worthwhile": about.worthwhile,
+        "per_unit": not about.bottom,
+        "version": trial.version,
+        "units": trial.units,
+        "split": trial.split,
+        "with": shown[WITH],
+        "without": shown.get(WITHOUT),
+        "effect": fact,
+        "watch": watched,
+        "cost": cost,
+        "advice": advice,
+    }
+    good = effect == "better" or (fact is None and number == MOVED)
+    title = headline(number, agent, effect, tested is not False, bool(cost) and good)
+    return {"headline": title} | result | {"next": next_step(result, effect, behaved)}
+
+
+def watch_one(
+    watch: Watch,
+    business: Business,
+    sides: Mapping[str, Mapping[str, list[str]]],
+    strata: Mapping[str, str],
+    before: Span,
+    now: Span,
+) -> Json:
+    """Compare one number that has to hold, using totals for each unit and day."""
+    weights = fixed_weights(business, "", strata, before)
+
+    def average(side: str, span: Span) -> float:
+        return sum(
+            weights[name]
+            * sum(business.total(unit, watch.column, span) for unit in units)
+            / len(units)
+            / span.days
+            for name, units in sides[side].items()
+        )
+
+    old, new = average(WITH, before), average(WITH, now)
+    growth = new / old if old else None
+    if sides[WITHOUT] and growth is not None:
+        usual = [average(WITHOUT, span) for span in (before, now)]
+        growth = growth * usual[0] / usual[1] if usual[1] else None
+    change = None if growth is None else growth - 1
+    drop, rise = watch.allowed_drop, watch.allowed_rise
+    allowed = -drop if drop else (rise or 0)
+    over = change is not None and (change < allowed if drop else change > allowed)
+    return {"name": watch.name, "change": change, "allowed": allowed, "over": over}
+
+
+def waiting(trial: Trial, about: Measure, reason: str, **more: Any) -> Json:
+    """The answer while there is nothing to judge yet."""
+    return {
+        "headline": "CAN'T TELL YET",
+        "number": UNCLEAR,
+        "agent": UNCLEAR,
+        "tested": None,
+        "measure": about.name,
+        "version": trial.version,
+        "units": trial.units,
+        "split": trial.split,
+        "with": None,
+        "without": None,
+        "effect": None,
+        "watch": [],
+        "cost": [],
+        "advice": None,
+        "unsettled_days": 0,
+        "newcomers": 0,
+        "missing": [],
+        "notes": [],
+        "final": False,
+        "next": reason,
+    } | more
+
+
+def run_result(args: argparse.Namespace) -> int:
+    folder, today = args.folder, args.today or date.today()
+    decisions = Decisions(folder)
+    if not (plans := decisions.of("trial")):
+        raise FileProblem(
+            f"{folder / 'decisions'}: has no planned trial. Run plan-trial before the "
+            "trial starts, so the rules can't be chosen after seeing the results."
+        )
+    file, plan = plans[-1]
+    goal, about = read_goal(folder)
+    trial = read_trial(folder)
+    path = folder / "groups.csv"
+    groups = plan["rules"]["groups.csv"]
+    current = groups if trial.split == "none" else read_groups(path)
+    rules = rules_of(goal, trial, current)
+    if changed := [name for name, rule in rules.items() if rule != plan["rules"][name]]:
+        reason = (
+            f"{' and '.join(changed)} changed after the plan in decisions/{file}. Put "
+            "it back to read this trial, or run plan-trial for a new one."
+        )
+        return answer_result(waiting(trial, about, reason), args.json)
+    saved = [r["result"] for _, r in decisions.of("result") if r["plan"] == file]
+    settle = timedelta(days=about.settles_after_days)
+    ready = trial.end + settle
+    half = trial.start + timedelta(days=math.ceil(trial.days / 2) - 1)
+    first = max(trial.end + ONE_DAY, half + settle)
+    if today < first:
+        state = (
+            f"The trial runs until {trial.end}."
+            if today <= trial.end
+            else "Too few results have settled."
+        )
+        reason = f"{state} A first answer is possible on {first}, the final on {ready}."
+        return answer_result(waiting(trial, about, reason), args.json)
+    now = Span(trial.start, min(trial.end, today - settle))
+    if saved and not saved[-1]["final"] and now.last < trial.end:
+        return answer_result(saved[-1], args.json)
+
+    columns = [*columns_needed(goal), *(ADVICE if trial.advice_used else ())]
+    business = read_business(folder, columns)
+    whole = Span(trial.start, trial.end)
+    extra: Json = {
+        "unsettled_days": whole.days - now.days,
+        "newcomers": sum(
+            unit not in groups and any(day in whole for day in days)
+            for unit, days in business.rows.items()
+        ),
+        "final": now.last == trial.end,
+    }
+    missing, notes = gaps_in(business, trial, groups, columns, now)
+    if missing and not (saved and saved[-1]["final"]):
+        reason = f"Fill the gaps in {business.path.name}, then run this again."
+        result = waiting(trial, about, reason, missing=missing, **extra)
+        return answer_result(result, args.json)
+    behaved = next(
+        (
+            any(row["result"] == "better" for row in record["result"]["checks"])
+            for _, record in reversed(decisions.of("comparison"))
+            if record["new"] == trial.version
+        ),
+        None,
+    )
+    try:
+        result = (
+            work_out(goal, about, trial, business, groups, plan["strata"], now, behaved)
+            | extra
+        )
+    except ZeroDivisionError as problem:
+        reason = f"{problem} in one group, so {about.name} has no value there."
+        return answer_result(waiting(trial, about, reason, **extra), args.json)
+    if saved and saved[-1]["final"]:
+        keep = saved[-1]
+        same = ("with", "without", "effect", "watch", "advice")
+        if missing or any(keep[key] != result[key] for key in same):
+            note = f"{business.path.name} changed again since. This answer stays."
+            keep = keep | {"notes": [*keep["notes"], note]}
+        return answer_result(keep, args.json)
+    if min(result[key]["units"] for key in ("with", "without") if result[key]) < LEAST:
+        notes.append(f"Too few {trial.units}. Use at least {LEAST} in each group.")
+    if plan["late"]:
+        notes.append("The trial was planned after it had started.")
+    if saved:
+        notes.append(f"Updates the first answer: {saved[0]['headline']}.")
+    if not extra["final"]:
+        result["next"] = (
+            f"Run this again on {ready}, when the last results have settled. That "
+            "answer is final."
+        )
+    result |= {"missing": [], "notes": notes}
+    decisions.add(
+        f"result-{trial.version}", {"type": "result", "plan": file, "result": result}
+    )
+    return answer_result(json.loads(json.dumps(result)), args.json)
+
+
+def compared(change: float) -> str:
+    """Put a relative change in words."""
+    size = percent(abs(change))
+    if change > 9:
+        return "more than 10 times higher"
+    return "0%" if size == "0%" else f"{size} {'lower' if change < 0 else 'higher'}"
+
+
+def between(about: Json) -> str:
+    """Put a range in words, naming the direction once if both ends share it."""
+    ends = sorted((about["low"], about["high"]), key=abs)
+    if ends[0] * ends[1] > 0 and max(ends) <= 9:
+        return f"likely between {percent(abs(ends[0]))} and {compared(ends[1])}"
+    return f"likely between {compared(about['low'])} and {compared(about['high'])}"
+
+
+def signed(change: float) -> str:
+    return "0%" if abs(change) < 0.005 else f"{change:+.0%}"
+
+
+def show_result(result: Json) -> str:
+    lines = [f"{result['headline']}   {result['measure']}", ""]
+    add = partial(lay_out, lines)
+    for label, key in (("With the agent", "with"), ("Without it", "without")):
+        if side := result[key]:
+            sizes = f"{amount(side['before'], '')} -> {amount(side['now'], '')}"
+            count = f"{side['units']} {result['units']}"
+            add(label, f"{sizes} ({signed(side['change'])}, {count})")
+    if fact := result["effect"]:
+        add("Agent's effect", f"about {compared(fact['change'])}, {between(fact)}")
+        if fact["helped"] and abs(fact["change"]) < result["worthwhile"]:
+            add(
+                "",
+                f"Less than the {percent(result['worthwhile'])} you said is worth "
+                "having, though the range still includes it.",
+            )
+    elif side := result["with"]:
+        add("Change", f"about {compared(side['change'])}, {between(side)}")
+    for row in result["watch"]:
+        change = row["change"]
+        words = "unknown, because it was 0" if change is None else signed(change)
+        add("Watched", f"{row['name']} {words} (allowed {row['allowed']:+.0%})")
+    if advice := result["advice"]:
+        add(
+            "Advice used",
+            f"{advice['used']:g} of {advice['given']:g} suggestions "
+            f"(needed {percent(advice['needed'])})",
+        )
+    if days := result["unsettled_days"]:
+        add("Left out", f"{days} days of results that haven't settled")
+    if count := result["newcomers"]:
+        add(
+            "Left out",
+            f"{count} of the {result['units']}, because the plan didn't include them",
+        )
+    if result["missing"]:
+        add("Missing", *result["missing"])
+    add("Note", *result["notes"])
+    add("Next", result["next"])
+    if result["with"]:
+        how = {
+            "random": "Groups were split at random and compared",
+            "matched": "Groups were picked by a person, so they may differ in other "
+            "ways. They were compared",
+            "none": "There was no comparison group. Results were compared",
+        }[result["split"]]
+        lines += ["", *textwrap.wrap(f"{how} within the same segments.", 90)]
+        if result["per_unit"]:
+            lines.append(
+                f"Amounts are averages for one of the {result['units']}, for "
+                f"every {MONTH} days."
+            )
+    return "\n".join(lines)
+
+
+def answer_result(result: Json, as_json: bool) -> int:
+    print(json.dumps(result, indent=2) if as_json else show_result(result))
+    credited = result["number"] == MOVED and result["agent"] in (LIKELY, POSSIBLE)
+    return 0 if credited and result["effect"]["helped"] and not result["cost"] else 1
+
+
 # Commands
 
 
@@ -1461,6 +2498,12 @@ def run_check(args: argparse.Namespace) -> int:
     read_reviews(folder, goal, found, problems)
     untested = untested_graders(folder, goal, problems)
     problems.stop()
+    trial = ""
+    if (folder / "trial.toml").exists():
+        about = read_trial(folder)
+        read_goal(folder)
+        business = read_business(folder, columns_needed(goal))
+        trial = f", a trial of {len(business.rows)} {about.units}"
 
     def count(number: int, word: str) -> str:
         return f"{number} {word}{'' if number == 1 else 's'}"
@@ -1468,7 +2511,7 @@ def run_check(args: argparse.Namespace) -> int:
     print(
         f"No problems found: {count(len(goal.checks), 'check')}, "
         f"{count(len(goal.limits), 'limit')}, {count(len(cases), 'case')}, "
-        f"{count(len(found), 'results file')}."
+        f"{count(len(found), 'results file')}{trial}."
     )
     advice = []
     if not goal.measure:
@@ -1622,6 +2665,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--repeatable", action="store_true", help="It always gives the same answer"
     )
     command.set_defaults(run=run_compare)
+
+    for name, run, words in (
+        ("plan-trial", run_plan_trial, "Prepare a real trial of the new version"),
+        ("result", run_result, "Did the number move, and was it the agent?"),
+    ):
+        command = commands.add_parser(name, parents=[shared], help=words)
+        command.add_argument("--json", action="store_true", help="Print JSON")
+        command.add_argument(
+            "--today", type=date.fromisoformat, default=None, help="Default: today"
+        )
+        command.set_defaults(run=run)
 
     args = parser.parse_args(argv)
     try:

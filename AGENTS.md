@@ -6,7 +6,7 @@ Read the [README](README.md) and [contribution guide](CONTRIBUTING.md) first. Ev
 
 - The skills in `skills/` are the source for every install route: the plugin manifests, `install.py` and the `.agents/skills` link. After adding or moving a skill file, update the list in `install.py`. Bump the version in **both** plugin manifests and the changelog together.
 - Each skill must work when only `skills/` is installed. Link between skills with relative paths, and never from a skill to `docs/`, `examples/` or `extras/`.
-- `skills/ship-check/scripts/quality.py` is the only code that decides a verdict. It stays one file with no dependencies, so people can copy it and read it. Its bars come from simulations. If you change one, `tests/test_ship_rules.py` has to hold, and [rules.md](skills/ship-check/references/rules.md) has to match.
+- `skills/ship-check/scripts/quality.py` is the only code that decides a verdict. It stays one file with no dependencies, so people can copy it and read it. Its bars come from simulations. If you change one, `tests/test_ship_rules.py` and `tests/test_result_rules.py` have to hold, and the rules pages of [ship-check](skills/ship-check/references/rules.md) and [result-check](skills/result-check/references/rules.md) have to match.
 - Words shown to users come from the [glossary](docs/glossary.md). Write for someone who has never heard of an eval. A message about a problem names the file, the place and the fix.
 - `extras/` is optional and no skill may depend on it.
 - Record lasting design choices in [docs/adr](docs/adr/), with the trade-off.

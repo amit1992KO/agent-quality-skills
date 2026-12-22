@@ -2,12 +2,13 @@
 
 ## 0.2.0 (unreleased)
 
-The skills now follow one path, from a business goal to a verdict. [Why](docs/adr/0003-from-goal-to-result.md)
+The skills now follow one path, from a business goal to a proven result. [Why](docs/adr/0003-from-goal-to-result.md)
 
 ### Added
 
 - **Compare your own agent.** `quality.py` reads a four-column CSV from any test runner and gives one of five verdicts.
 - **goal-to-checks** turns a goal into checks, limits and cases, one question at a time.
+- **result-check** plans a fair trial, then says whether the business number moved and whether the agent did it.
 - **Plugins** for Claude Code and Codex.
 - Several runs per case, rechecks for cases that look broken, and limits that one violation breaks.
 - The requirement checker reports requirements written as headings, table rows and numbered lines. It used to skip them.

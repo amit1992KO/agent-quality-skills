@@ -20,6 +20,8 @@ An audit of version 0.1 found that the method was sound and hard to use on a rea
 
 **Keep the business claim separate.** A better score isn't a better business. The result check answers two questions, whether the number moved and whether the agent did it, and it won't credit the agent without a fair comparison group.
 
+**Plan the trial before it starts.** The rules and groups are saved first, nothing is shown while it runs, and late results change the answer once. A useless agent may get credit in at most 5% of simulated trials with a random split. Trials with a few giant units broke an earlier version of this rule, at 12%, so uneven units now widen the range.
+
 **Move the heavy tools out of the way.** The ontology, the ticket workflow and the recovery exercises live in `extras/`. No skill loads them.
 
 ## Consequences
@@ -28,4 +30,5 @@ An audit of version 0.1 found that the method was sound and hard to use on a rea
 - Small improvements often end in *Can't tell yet*. A change from 60% to 70% needs more cases than most teams start with. We prefer that to a false yes.
 - The bars come from simulated agents whose runs are independent. If a team's runs influence each other, through shared data for example, the error rates no longer hold.
 - `improve-with-evals` is now `ship-check`, and `trace-what-matters` lost its interview and ticket guides. There were no known users to migrate. Receipts from version 0.1 still load.
-- One tool file with no dependencies is easy to install and to read. It will need splitting if it grows much further.
+- The result check needs at least 5 units in each group and usually many more. A business with three large customers can't use it to prove cause, and it says so.
+- One tool file with no dependencies is easy to install and to copy. At about 2,700 lines it's at the edge of what one person can read. The next command should come with a split.
