@@ -1983,7 +1983,8 @@ def run_plan_trial(args: argparse.Namespace) -> int:
     again = len(earlier) + (not file)
     if trial.split == "random":
         with path.open("w", newline="", encoding="utf-8") as stream:
-            csv.writer(stream).writerows([("unit", "group"), *sorted(groups.items())])
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerows([("unit", "group"), *sorted(groups.items())])
     saved = file or decisions.add(f"trial-{trial.version}", {"type": "trial", **plan})
 
     warnings = []

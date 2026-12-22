@@ -1,4 +1,4 @@
-"""Files in, verdict and exit code out. The criteria are C1 to C9 and L1 to L3."""
+"""Files in, verdict and exit code out. The criteria are C1 to C10 and L1 to L3."""
 
 import subprocess
 import sys
