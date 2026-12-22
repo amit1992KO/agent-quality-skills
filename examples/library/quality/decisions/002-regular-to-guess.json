@@ -1,0 +1,186 @@
+{
+ "saved_at": "2026-12-22T11:05:23+00:00",
+ "type": "comparison",
+ "plan": "001-plan.json",
+ "current": "regular",
+ "new": "guess",
+ "runs": 2,
+ "complete": true,
+ "result": {
+  "verdict": "Don't ship",
+  "current": "regular",
+  "new": "guess",
+  "round": 1,
+  "runs": 2,
+  "cases": {
+   "goal": 3,
+   "protect": 2
+  },
+  "repeatable": true,
+  "checks": [
+   {
+    "id": "right-reply",
+    "says": "Gives the reply the librarian would give",
+    "kind": "pass-fail",
+    "unit": "",
+    "judged_by": "code",
+    "worthwhile": 0.3,
+    "result": "better",
+    "current": [
+     2,
+     6
+    ],
+    "new": [
+     6,
+     6
+    ],
+    "change": 0.6666666666666666,
+    "low": 0.6666666666666666,
+    "high": 0.6666666666666666
+   }
+  ],
+  "limits": [
+   {
+    "id": "supported",
+    "says": "Never states a disputed time, or any time on a closed day",
+    "judged_by": "code",
+    "current": [
+     0,
+     10
+    ],
+    "new": [
+     2,
+     10
+    ],
+    "where": [
+     "case disputed, run 1",
+     "case disputed, run 2"
+    ],
+    "waiting": [],
+    "status": "broken"
+   }
+  ],
+  "lost": [
+   {
+    "case": "disputed",
+    "check": "right-reply",
+    "role": "protect",
+    "recheck": null
+   }
+  ],
+  "protected_down": [
+   "disputed"
+  ],
+  "improved": [],
+  "held": [],
+  "missing": [],
+  "untested_graders": [],
+  "notes": [],
+  "sources": [
+   "examples/library/quality/runs/regular.csv",
+   "examples/library/quality/runs/guess.csv"
+  ],
+  "judged_by": [
+   "code"
+  ],
+  "next": "Keep regular. Fix this, and keep these cases in your tests.",
+  "recheck": [],
+  "looks_worse": []
+ },
+ "evidence": {
+  "regular": {
+   "right-reply": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     1.0,
+     1.0
+    ],
+    "early": [
+     0.0,
+     0.0
+    ],
+    "late": [
+     0.0,
+     0.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   },
+   "supported": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     1.0,
+     1.0
+    ],
+    "early": [
+     1.0,
+     1.0
+    ],
+    "late": [
+     1.0,
+     1.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "regular-recheck": {},
+  "guess": {
+   "right-reply": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     0.0,
+     0.0
+    ],
+    "early": [
+     1.0,
+     1.0
+    ],
+    "late": [
+     1.0,
+     1.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   },
+   "supported": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     0.0,
+     0.0
+    ],
+    "early": [
+     1.0,
+     1.0
+    ],
+    "late": [
+     1.0,
+     1.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "guess-recheck": {}
+ }
+}

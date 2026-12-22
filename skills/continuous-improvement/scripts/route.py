@@ -6,7 +6,7 @@ import argparse
 ROUTES = {
     "harm": "reject",
     "blocked": "stop",
-    "intent": "discovery",
+    "intent": "goal-to-checks",
     "coverage": "trace-what-matters",
     "judge": "build-evals",
     "unknown": "investigate",
@@ -14,7 +14,7 @@ ROUTES = {
     "lesson": "memory",
     "outcome": "reconcile",
     "pending": "wait",
-    "experiment": "improve-with-evals",
+    "experiment": "ship-check",
     "unchanged": "quiet",
 }
 

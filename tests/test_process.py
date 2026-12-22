@@ -83,18 +83,18 @@ def test_saved_scores_must_match_the_reviewers_labels(
 
 def test_paired_results_distinguish_equal_gains(report: str) -> None:
     assert (
-        "false positive | flag checked for any change | promising, gains on early, late"
-        in report
+        "false positive | flag checked for any change"
+        " | safe to trial, gains on early, late" in report
     )
     assert (
-        "false negative | pass guess on goals 1/3 -> 3/3 | reject, blocked by disputed"
-        in report
+        "false negative | pass guess on goals 1/3 -> 3/3"
+        " | don't ship, blocked by disputed" in report
     )
 
 
 def test_missing_guard_leaves_an_otherwise_promising_change_open(report: str) -> None:
     assert (
-        "inconclusive | checked without a support score for disputed (simulated)"
+        "can't tell yet | checked without a support score for disputed (simulated)"
         in report
     )
 
@@ -107,13 +107,13 @@ def test_unknowns_suspend_classification_but_preserve_known_harm(
     demo.index(runs["guess"])["early"]["scores"]["supported"] = None
     process.improvement(runs["regular"], runs["guess"], runs["checked"])
     output = capsys.readouterr().out
-    assert "inconclusive | checked with missing scores for disputed" in output
+    assert "can't tell yet | checked with missing scores for disputed" in output
     assert all(
-        line.strip().startswith("inconclusive |")
+        line.strip().startswith("can't tell yet |")
         for line in output.splitlines()
         if "checked" in line
     )
-    assert "pass guess on goals 1/3 -> 3/3 | reject, blocked by disputed" in output
+    assert "pass guess on goals 1/3 -> 3/3 | don't ship, blocked by disputed" in output
 
 
 def test_reordering_variants_preserves_the_baseline_in_both_examples(
@@ -124,5 +124,5 @@ def test_reordering_variants_preserves_the_baseline_in_both_examples(
     demo.main()
     process.main()
     output = capsys.readouterr().out
-    assert "checked: 1/3 -> 3/3 | blocked: none | promising" in output
-    assert "flag checked for any change | promising, gains on early, late" in output
+    assert "SAFE TO TRIAL   regular -> checked" in output
+    assert "flag checked for any change | safe to trial, gains on early, late" in output

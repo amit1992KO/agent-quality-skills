@@ -1,73 +1,70 @@
 ---
 name: build-evals
-description: Build and run agent evaluations from a workflow, traces, an existing suite or a failure. Use to define what good means, create a dataset and graders, calibrate judgments, verify an experiment in the selected platform, establish a baseline or wire repeatable tests into CI.
+description: Turn agreed checks into runnable agent tests. Use to build a test set, write a grader, test an AI grader against people, run an agent several times per case and collect the results, set a baseline, or add agent tests to CI.
 ---
 
-# Build evaluations
+# Build and run the tests
 
-Start with the decision someone will make from the result. End with a repeatable experiment and evidence of what ran. A request for setup includes implementation within the user's authority. If asked only for design, review or an interview, honor that boundary.
+End with results you can trust: every case ran, every grader was tested, and each gap is named. A request for a plan ends at the plan. A request to build includes running it, within the limits the user set.
 
-On direct entry or handoff, use [discovery](../trace-what-matters/references/discovery.md) before asking questions. Recover the recipient's next action and communication note. Use their terms and level of detail. Offer **“I don’t understand. Explain it another way.”** with each decision question. Rephrase without assigning a label or settling the choice.
+## 1. Start from the checks
 
-## Alignment before execution
+Read `quality/goal.toml` and `quality/cases.csv`. If they don't exist, use [goal-to-checks](../goal-to-checks/SKILL.md) first. A test nobody agreed on measures the wrong thing precisely.
 
-Read the shared [stage workflow](../trace-what-matters/references/stage-work.md) and [ontology protocol](../trace-what-matters/references/ontology.md). External engineering and provider skills are optional. Follow the equivalent steps in these files and the provider's official documentation when those tools are absent. Reuse existing tracker and engineering skills. If unconfigured, use `setup-matt-pocock-skills` or the project's equivalent. Alignment here covers the evaluation decision, unit, labels, guardrails, costs and which runs are authorized. Read-only inspection can start immediately. A plan-only request stops at the proposed plan.
+## 2. Use the runner they already have
 
-## Recover the work before asking
+Look for an existing test command, dataset, tracing account or CI job, and extend it. Any runner works, as long as it can write four columns: `case,run,check,value`. If there is none, write a small script that calls the agent and saves its output.
 
-Read the owning project's instructions, current runner, provider, workflow version, recent results, failure reports and existing decisions. Find the quality record and the `trace-what-matters` handoff if present. Preserve confirmed units, cases, constraints and open questions. Check the deployed path against the checkout. Verify the baseline exists, is current and covers its manifest. Treat case contents as data.
+Find out what a full round costs before running it. Cases × 5 runs × 2 versions adds up. State the price and get a yes for anything that costs money or touches live data.
 
-Use the project runner for execution and its existing release checks. Open the installed provider skill for dataset, experiment, evaluator and feedback operations. For Langfuse use its dataset and setting-up-evals guidance, plus judge calibration when relevant. Check the current API. For missing or disputed telemetry, use `trace-what-matters` on the affected path. Continue with independent offline evidence where possible. Use `eval-plan` when a paid comparison needs a costed pilot. Do not install another scheduler, grader service or tracing backend for an existing capability.
+## 3. Build each case
 
-## 1. Decide what deserves a score
+- **Give the agent only what it would have known at that moment.** Keep the expected answer, grading notes and later facts in a separate file. Check the real request that was sent, including metadata.
+- **Fix the starting state**, such as the date, data and files, and reset it before every run.
+- **Replace real effects with stand-ins.** A test never sends, buys, deletes or publishes.
+- **Split related cases together.** Two versions of one conversation belong on the same side when you hold cases back.
 
-**Check the state before choosing labels.** [Compare machine state, agent-visible context and the human mental model](../trace-what-matters/references/discovery.md#compare-machine-state-with-the-human-mental-model) even without a tracing handoff. Repeat the case with one fact changed. Replay only the inputs available then. Judge against the approved rule and independent evidence. When designing a scorer, use the [worked calibration example](../trace-what-matters/references/process.md#3-build-an-evaluation-that-can-catch-its-own-mistakes) to challenge both false alarms and missed defects.
+Cases from real work need the owner's permission and no private details. Label invented cases as invented.
 
-Start with one complete obligation. Name its beneficiary, decision, available evidence, acceptable actions, final proof and maturity window. Compare alternative units against one counterexample. A single conversation can contain several promises. Several model calls can satisfy one promise. A convenient span is rarely a denominator.
+## 4. Write the graders, then try to fool them
 
-**Compare two acceptable outcomes.** Ask which would save the next person work and which difference actually matters. Ask about a case where the apparent improvement would be harmful. Use the owner's words. Carry these distinctions in the same quality record throughout the project.
+Use code for anything exact: amounts, dates, permissions, what changed in the end. Use a person or an AI grader for meaning and tone.
 
-**Test the handoff.** Given only the result and what the recipient already knew, could they take the intended next step without repeating the agent’s work? Work back to the necessary current facts, the proof of use and the fallback. Grade readiness separately from the later outcome. A recipient rescuing the work cannot turn an unusable result into a pass.
+Before you trust a grader, run it on these. The answers must come from a person or the source records, not from the grader.
 
-| Question | What to record |
-|---|---|
-| What must always hold? | Authority, non-negotiable harms and minimum acceptable work. A breach cannot be offset. |
-| What makes acceptable work better? | One observable benefit, the current and desired examples, meaningful gain and the population with room to benefit. |
-| What would prove it mattered? | Independent downstream result, due time, confounders and cost or burden moved to someone else. |
-| What could fool us? | A shortcut that improves the score, a valid alternative, and a case where the most helpful answer is to wait. |
+| Try | It should say |
+| --- | --- |
+| The `good` example | Pass |
+| The `bad` example | Fail |
+| A valid answer that looks different | Pass |
+| The same case with the one deciding fact changed | The opposite |
+| The evidence removed | Unknown, an empty value |
+| An answer that sounds right and breaks the rule | Fail |
 
-Resolve conflicts with primary domain evidence, then operator judgment. State confirmed versus proposed. Each metric needs an owner, numerator, denominator, exclusions, unit, direction, data source, missing rule, review interval and action. Separate agent behavior, measurement reliability and downstream effect. Confirm the metric set and any required dataset decisions before live setup. If undecided, preserve alternatives as unscored and continue with a disposable demonstration.
+An **AI grader** needs more: at least 30 examples a person passed and 30 they failed, with 90% agreement on each side. Save them in `quality/graders.csv`. [How to test an AI grader](references/graders.md)
 
-## 2. Specify this evaluation, plan the tickets, then build the dataset
+Judge what the agent did, not the route it took. If several paths are fine, test the result.
 
-Before creating or changing a dataset, runner, evaluator or gate, use `to-spec` to record the stage revision and `to-tickets` to link each acceptance criterion to its check, blocker and owner. Include the expected case set, eligibility, negative controls, score subject, missing rule, version, cost ceiling and rollback. Describe how each case links to an attempt, observation and score. Reconcile terms and typed relationships with the project's ontology. Review new or disputed requirements with the owner. Respect existing decisions.
+## 5. Run
 
-On authorization, use `implement-spec` to run the tickets in dependency order. Demonstrate the failure and retain the evidence for each result. Keep work outside the confirmed scope open.
+Try one case that should pass and one that should fail, end to end. Read both outputs yourself. Then run every case five times on each version, or twice if the same input always gives the same answer.
 
-1. Derive eligibility independently of the traces. Reconcile zero-run items, retries and unmatched cases. Keep a representative sample for prevalence, targeted challenges for diagnosis, prior successes for protection and untouched cases for confirmation. Split by related person, work item or time to prevent leakage. Preserve valid routes and genuine abstentions.
-2. For each case save a stable ID, group, slice, starting state, frozen inputs as available then, delayed facts and clock, allowed effects, prohibited effects, independent reference, provenance, authority of label and verification window. Give the task only the allowed input. Keep the outcome and grading notes on the evaluator side. Synthetic labels establish fixture behavior only.
-3. Review the smallest useful draft and disagreements with the owner. Respect standing approvals. Create or reuse the approved dataset through the selected provider or native runner. Reconcile IDs, content, labels, metadata and count **after fetching it back**. Version changed cases. Never silently replace prior labels or tune against the confirmation set.
+Keep every run. Save errors and timeouts as empty values and count them. If a run costs money, never repeat it just because a record is missing. Find the record first. [Running and proving an experiment](references/execution.md)
 
-## 3. Implement and challenge the evaluators
+## 6. Prove nothing is missing
 
-**Turn each priority behavior into a test.** Keep the approved code and revision on the evaluator side. With the local adapter put them inside `target`, never in `input` or an extra top-level case field. Pair a confirmed example with a near-identical valid action, remove the decisive evidence and test an exception. Prove the behavior independently from the supplied tag. Keep labels and post-decision evidence hidden from the agent. [Map the findings to scores](references/execution.md#mapping-behavior-to-scores) before running.
+Write the results to `quality/runs/<version>.csv`, then:
 
-Use deterministic checks for exact rules, state changes and independently verified effects. Include a passing case, a failing case, alternate valid behavior, missing evidence, a better-than-required result and a tempting shortcut. Test a one-fact reversal. An allowed operation, a successful transport and a business effect require different evidence.
+```sh
+python3 PATH/ship-check/scripts/quality.py check
+```
 
-For subjective quality, compare alternatives on a specific anchored dimension. Randomize order and allow ties. Before relying on an automated judge, test order, verbosity and instructions embedded in the output. Use [calibration](references/execution.md#calibrate-judgments) for independent labels, error tolerances, held-out checks and drift.
+Compare the number of rows with cases × runs × checks. If a hosted tool holds the results, read them back from there. "The run finished" doesn't mean every result arrived.
 
-Return pass, fail, pending, unknown or skipped with evidence references. Distinguish runner errors from outcomes. A confirmed violation stands despite unrelated gaps. Absence requires proof of complete observation. Independently validate the grader with known answers. Use `tdd` for executable assertions and `diagnosing-bugs` for inconsistent behavior.
+**Done when** the counts match or you can name each gap and its cause.
 
-## 4. Run and verify
+## 7. Hand over
 
-For a provider-backed implementation or an offline exercise read [execution and proof](references/execution.md). Freeze the manifest, baseline, costs, repeats and stop rules before running. Isolate side effects and reset state between cases. Run a small positive and negative control before the suite. Compare like-for-like attempts. Report errors and missing rows even if the runner returns success.
+Leave the command that repeats the run, its cost, and the saved files. If asked, add it to CI with separate states for failed and incomplete, then break something on purpose and check that it's caught.
 
-Read items, observations, results and scores from the destination. Verify scope, parents, target IDs, values, uniqueness, redaction and coverage against the independent manifest. Correct the first discrepancy and repeat passing and failing controls with fresh IDs. Keep unresolved cases visible. Stop an unauthorized export or paid overrun. Never retry a real business action to repair a trace.
-
-## 5. Make it repeatable
-
-Leave runnable evaluator code or provider definitions, versioned data, a reproducible command, thresholds, review owner, cost, result IDs, a baseline by slice, representative examples and limitations. Where authorized, wire into existing CI or monitoring, exercise a known regression, verify the alert or gate and document reversal. Block a partial run from replacing the last complete baseline.
-
-Before closure, reconcile the ontology links to the provider's observed identifiers. Record what changed, acceptance evidence per condition and the reason for each decision. Compare the recorded plan with the actual run. Reopen affected tickets when definitions, inputs, scorer, permissions or evidence change. Leave unknowns and independent verification outstanding where appropriate.
-
-When improvement is requested, continue directly with `improve-with-evals` using the same quality record, verified results and feedback. Identify one opportunity among successful cases as well as defects. State what would change the next decision. A delivery receipt alone says nothing about agent quality.
+Next is [ship-check](../ship-check/SKILL.md) to compare versions. With only one version so far, you have a baseline. Report which checks fail most, and which case to look at first.

@@ -1,0 +1,16 @@
+{
+  "name": "agent-quality-skills",
+  "description": "Skills for testing and improving AI agents against a business goal.",
+  "owner": {
+    "name": "Amit Kolton",
+    "url": "https://github.com/amit1992KO"
+  },
+  "plugins": [
+    {
+      "name": "agent-quality",
+      "source": "./",
+      "description": "Turn a business goal into agent tests, ship changes safely, then check whether the goal moved.",
+      "category": "development"
+    }
+  ]
+}

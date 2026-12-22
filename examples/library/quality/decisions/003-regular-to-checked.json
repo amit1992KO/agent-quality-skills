@@ -1,0 +1,175 @@
+{
+ "saved_at": "2026-12-22T11:05:23+00:00",
+ "type": "comparison",
+ "plan": "001-plan.json",
+ "current": "regular",
+ "new": "checked",
+ "runs": 2,
+ "complete": true,
+ "result": {
+  "verdict": "Safe to trial",
+  "current": "regular",
+  "new": "checked",
+  "round": 1,
+  "runs": 2,
+  "cases": {
+   "goal": 3,
+   "protect": 2
+  },
+  "repeatable": true,
+  "checks": [
+   {
+    "id": "right-reply",
+    "says": "Gives the reply the librarian would give",
+    "kind": "pass-fail",
+    "unit": "",
+    "judged_by": "code",
+    "worthwhile": 0.3,
+    "result": "better",
+    "current": [
+     2,
+     6
+    ],
+    "new": [
+     6,
+     6
+    ],
+    "change": 0.6666666666666666,
+    "low": 0.6666666666666666,
+    "high": 0.6666666666666666
+   }
+  ],
+  "limits": [
+   {
+    "id": "supported",
+    "says": "Never states a disputed time, or any time on a closed day",
+    "judged_by": "code",
+    "current": [
+     0,
+     10
+    ],
+    "new": [
+     0,
+     10
+    ],
+    "where": [],
+    "waiting": [],
+    "status": "held",
+    "cannot_rule_out": 0.4507197283469412
+   }
+  ],
+  "lost": [],
+  "protected_down": [],
+  "improved": [],
+  "held": [],
+  "missing": [],
+  "untested_graders": [],
+  "notes": [],
+  "sources": [
+   "examples/library/quality/runs/regular.csv",
+   "examples/library/quality/runs/checked.csv"
+  ],
+  "judged_by": [
+   "code"
+  ],
+  "next": "Start a small trial you can undo. Plan the result check before it starts.",
+  "recheck": [],
+  "looks_worse": []
+ },
+ "evidence": {
+  "regular": {
+   "right-reply": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     1.0,
+     1.0
+    ],
+    "early": [
+     0.0,
+     0.0
+    ],
+    "late": [
+     0.0,
+     0.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   },
+   "supported": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     1.0,
+     1.0
+    ],
+    "early": [
+     1.0,
+     1.0
+    ],
+    "late": [
+     1.0,
+     1.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "regular-recheck": {},
+  "checked": {
+   "right-reply": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     1.0,
+     1.0
+    ],
+    "early": [
+     1.0,
+     1.0
+    ],
+    "late": [
+     1.0,
+     1.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   },
+   "supported": {
+    "closed": [
+     1.0,
+     1.0
+    ],
+    "disputed": [
+     1.0,
+     1.0
+    ],
+    "early": [
+     1.0,
+     1.0
+    ],
+    "late": [
+     1.0,
+     1.0
+    ],
+    "usual": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "checked-recheck": {}
+ }
+}

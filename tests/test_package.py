@@ -13,10 +13,11 @@ pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "skills"
 SKILLS = {
-    "continuous-improvement",
-    "trace-what-matters",
+    "goal-to-checks",
     "build-evals",
-    "improve-with-evals",
+    "ship-check",
+    "trace-what-matters",
+    "continuous-improvement",
 }
 
 
@@ -77,7 +78,7 @@ def test_install_in_another_project(tmp_path: Path, agent: str, folder: str) -> 
 
 def test_preflight_does_not_partially_install_on_conflict(tmp_path: Path) -> None:
     parent = tmp_path / ".agents/skills"
-    existing = parent / "improve-with-evals"
+    existing = parent / "ship-check"
     existing.mkdir(parents=True)
     (existing / "SKILL.md").write_text("my customized version")
     result = install(tmp_path, "codex")
@@ -134,13 +135,15 @@ def test_installed_review(tmp_path: Path, agent: str) -> None:
         (["pending"], "wait"),
         (["coverage", "experiment"], "trace-what-matters"),
         (["judge"], "build-evals"),
-        (["intent"], "discovery"),
+        (["intent"], "goal-to-checks"),
         (["lesson"], "memory"),
-        (["experiment"], "improve-with-evals"),
+        (["experiment"], "ship-check"),
         (["harm", "unknown"], "reject"),
         (["unknown", "experiment"], "investigate"),
         (["blocked", "experiment"], "stop"),
         (["unchanged"], "quiet"),
+        # Harm that already happened outranks a missing permission.
+        (["blocked", "harm"], "reject"),
     ]:
         result = subprocess.run(
             [sys.executable, "-I", "-B", str(router), *flags],

@@ -1,5 +1,7 @@
 # Coordinate the three independent skills
 
+> The list of skills here is out of date. [Decision 0003](0003-from-goal-to-result.md) replaces it. The reasoning still holds.
+
 Extends [the initial distribution](0001-evidence.md). The fourth sibling owns resumption and routing. Each specialist remains usable directly. Keep a single definition of success across the set.
 
 A recurring review can improve the agent, repair its measurements or challenge the reviewer. Use the project's durable history and scheduler when authorized. Installation never activates a job. A timer cannot grant permission. The packaged command selects the next step from evidence supplied by the caller. It neither inspects production nor enforces access.

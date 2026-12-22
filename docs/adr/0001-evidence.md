@@ -1,5 +1,7 @@
 # Keep one definition of success across three skills
 
+> The list of skills here is out of date. [Decision 0003](0003-from-goal-to-result.md) replaces it. The reasoning still holds.
+
 Accepted for the original three specialists. [Decision 0002](0002-continuous-review.md) adds the fourth skill to coordinate them.
 
 ## Context

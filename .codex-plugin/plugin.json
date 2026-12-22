@@ -1,0 +1,27 @@
+{
+  "name": "agent-quality",
+  "version": "0.2.0",
+  "description": "Turn a business goal into agent tests, ship changes safely, then check whether the goal moved.",
+  "author": {
+    "name": "Amit Kolton",
+    "url": "https://github.com/amit1992KO"
+  },
+  "homepage": "https://github.com/amit1992KO/agent-quality-skills",
+  "repository": "https://github.com/amit1992KO/agent-quality-skills",
+  "license": "MIT",
+  "keywords": ["evals", "agents", "regression-testing", "tracing", "quality"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Agent Quality",
+    "shortDescription": "Test AI agents against a business goal",
+    "longDescription": "Turn a business goal into checks and limits, compare two versions of an agent on the same cases, and find out whether the business number moved.",
+    "developerName": "Amit Kolton",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Write"],
+    "websiteURL": "https://github.com/amit1992KO/agent-quality-skills",
+    "defaultPrompt": [
+      "Turn my business goal into checks for my agent. Ask me one question at a time.",
+      "Compare these two versions of my agent. Is the new one safe to try?"
+    ]
+  }
+}
