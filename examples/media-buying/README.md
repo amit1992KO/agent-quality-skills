@@ -1,6 +1,6 @@
 # Example · Media buying
 
-An agent suggests next week's budget for each ad campaign. The business wants cheaper **qualified** leads, meaning leads that sales accepts. This example takes three versions of that agent from the goal to a trial.
+An agent suggests next week's budget for each ad campaign. The business wants cheaper **qualified** leads, meaning leads that sales accepts. This example takes three versions of that agent from the goal to a measured result.
 
 The campaigns are invented. The answers are not: Claude Haiku 5.5 gave every one, and all of them are saved in [`replies/`](replies). Repeating the example costs nothing. Run everything from the repository root with Python 3.12.
 
@@ -57,12 +57,33 @@ The 90 runs are the 18 cases a change should improve. Four more cases protect wh
 
 [The trial](quality/trial.toml) gives `v3` to half of 120 invented campaigns for six weeks, picked at random. [The market](market.py) has two traps built in: leads get 15% cheaper for everyone in the same weeks, and cheap leads tend to be bad ones.
 
-This step needs 3,120 answers. 1,440 are saved, and the rest cost about $0.85. To finish it:
+The plan was saved before any trial week was played. Then the answer came back:
+
+```text
+MOVED, LIKELY THE AGENT, AT A COST   cost per qualified lead
+
+With the agent 126.3 -> 92.19 (-27%, 60 campaigns)
+Without it     117.5 -> 100.2 (-15%, 60 campaigns)
+Agent's effect about 14% lower, likely between 5.9% and 22% lower
+Watched        qualified leads -11% (allowed -5%), next to the other group
+Advice used    307 of 360 suggestions (needed 50%)
+Next           Decide whether the gain is worth what happened to qualified leads. That is
+               the goal owner's call.
+
+Groups were split at random and compared within the same segments.
+Answered as of 2027-03-08.
+```
+
+**Would you have been fooled?** The agent's campaigns got 27% cheaper. But the others got 15% cheaper too, because of the season. Only the difference belongs to `v3`. This market is invented, so we can also play the same six weeks with `v3` everywhere and with `v1` everywhere. The true effect is **−14%**, and the tool said about 14%.
+
+**The gain has a price.** `v3` spends 20% less, so it also buys fewer qualified leads. The true drop is 8%, and the owner allowed 5%. The tool can't decide whether that's worth it, so it asks.
+
+**Our test cases missed something.** In this market the live version, `v1`, went over the approved cap 223 times. In the ship check it never did. We had cases at the cap and cases with cheap leads, but none with both. There `v1` raises the budget about one time in three. `v3` never went over. The next step would be to add that case.
+
+Repeat it for free from the saved answers:
 
 ```sh
-python3.12 -B examples/media-buying/market.py --pay 1   # fourteen weeks of history
-python3.12 skills/ship-check/scripts/quality.py plan-trial --folder examples/media-buying/quality --today 2027-01-08
-python3.12 -B examples/media-buying/market.py --pay 1 --truth   # the trial, and the true effect
+python3.12 -B examples/media-buying/market.py --truth
 python3.12 skills/ship-check/scripts/quality.py result --folder examples/media-buying/quality --today 2027-03-08
 ```
 

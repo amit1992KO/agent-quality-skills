@@ -155,3 +155,23 @@ def test_the_market_gives_no_version_a_head_start() -> None:
 
     old, new = market.both_worlds(keep)
     assert old == new
+
+
+def test_the_trial_replays_from_the_saved_replies(copy: Path) -> None:
+    (copy / "quality/business.csv").unlink()
+    done = run("market.py", "--truth", "--claude", "none", cwd=copy)
+    assert done.returncode == 0, done.stderr
+    for name in ("business.csv", "groups.csv"):
+        saved = (EXAMPLE / "quality" / name).read_text()
+        assert (copy / "quality" / name).read_text() == saved
+    truth = done.stdout.split("market: ")[1].strip()
+    page = (EXAMPLE / "README.md").read_text(encoding="utf-8")
+    assert f"**{truth.replace('-', '−')}**" in page
+
+
+def test_the_page_shows_the_real_trial_result(copy: Path) -> None:
+    for path in (copy / "quality/decisions").glob("*-result-*.json"):
+        path.unlink()
+    done = run(str(TOOL), "result", "--today", "2027-03-08", cwd=copy)
+    page = (EXAMPLE / "README.md").read_text(encoding="utf-8")
+    assert done.stdout.strip() and done.stdout.strip() in page

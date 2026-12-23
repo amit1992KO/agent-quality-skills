@@ -1,0 +1,63 @@
+{
+ "saved_at": "2026-12-23T05:57:12+00:00",
+ "type": "result",
+ "plan": "007-trial-v3.json",
+ "result": {
+  "headline": "MOVED, LIKELY THE AGENT, AT A COST",
+  "number": "Moved",
+  "agent": "Likely",
+  "tested": true,
+  "measure": "cost per qualified lead",
+  "better": "lower",
+  "worthwhile": 0.1,
+  "per_unit": false,
+  "version": "v3",
+  "units": "campaigns",
+  "split": "random",
+  "with": {
+   "before": 126.3207724219676,
+   "now": 92.18853062107769,
+   "units": 60,
+   "change": -0.27020292186682515,
+   "low": -0.33386283696594743,
+   "high": -0.20045929756287612
+  },
+  "without": {
+   "before": 117.49114420851363,
+   "now": 100.20554795858565,
+   "units": 60,
+   "change": -0.14712254584269702,
+   "low": -0.17301330837574666,
+   "high": -0.12042121212230918
+  },
+  "effect": {
+   "change": -0.14431191189798698,
+   "low": -0.22218451757638646,
+   "high": -0.0586429292482162,
+   "helped": true
+  },
+  "watch": [
+   {
+    "name": "qualified leads",
+    "change": -0.11395864555541757,
+    "allowed": -0.05,
+    "over": true,
+    "now": 275.0595238095238
+   }
+  ],
+  "cost": [
+   "qualified leads"
+  ],
+  "advice": {
+   "used": 307.0,
+   "given": 360.0,
+   "needed": 0.5
+  },
+  "next": "Decide whether the gain is worth what happened to qualified leads. That is the goal owner's call.",
+  "unsettled_days": 0,
+  "newcomers": 0,
+  "final": true,
+  "missing": [],
+  "notes": []
+ }
+}

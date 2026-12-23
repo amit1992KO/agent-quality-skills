@@ -14,7 +14,7 @@ The skills now follow one path, from a business goal to a proven result. [Why](d
 - **A better average can't hide a loss.** Labeled groups, protected cases taken together, and single cases that got much more expensive are each judged on their own.
 - **Tables you can print yourself.** `tests/simulate.py` and `tests/simulate_trials.py` show how often each answer is wrong.
 - **Skill tests** with and without the plugin, with [every score](evals/README.md).
-- **A media-buying example** with real answers from a model. Its scripts stop at the spending limit you give them.
+- **A media-buying example** with real answers from a model, from the goal to a finished trial. Its scripts stop at the spending limit you give them.
 - The requirement checker reports requirements written as headings, table rows and numbered lines. It used to skip them.
 
 ### Changed
