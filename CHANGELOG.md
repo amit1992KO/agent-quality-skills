@@ -30,6 +30,8 @@ The skills now follow one path, from a business goal to a proven result. [Why](d
 - A protected case that improves is reported as an improvement.
 - A limit broken less often than before is reported as progress.
 - File problems name the file, row and fix.
+- A result from a single unit no longer shows a range. It used to look certain.
+- `plan-trial` warns when a short trial isn't a whole number of weeks.
 
 ### Upgrading from 0.1
 

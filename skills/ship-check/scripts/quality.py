@@ -335,9 +335,10 @@ def read_entry(
             if type(value) is int and value > 0:
                 clean[key] = value
             else:
-                problems.add(
-                    where, f"{key} is {value!r}.", "Use a whole number above 0."
-                )
+                fix = "Use a whole number above 0."
+                if key == "settles_after_days" and value == 0:
+                    fix += " Use 1 if a result is final the same day."
+                problems.add(where, f"{key} is {value!r}.", fix)
         elif isinstance(value, str) and value.strip():
             clean[key] = value.strip()
         else:
@@ -1843,8 +1844,8 @@ def show(result: Json) -> str:
     total = sum(result["cases"].values())
     lines += [
         "",
-        f"Tested on the {count(total, 'case')} you chose, {result['runs']} runs each. "
-        "It can't speak for other cases.",
+        f"Tested on the {count(total, 'case')} you chose, "
+        f"{count(result['runs'], 'run')} each. It can't speak for other cases.",
         f"Judged by {', '.join(result['judged_by']).replace('ai', 'an AI grader')}. "
         f"Results: {' and '.join(result['sources'])}",
     ]
@@ -1857,6 +1858,7 @@ def show(result: Json) -> str:
 MOVED, FELL, STILL = "Moved", "Got worse", "Didn't move enough"
 LIKELY, POSSIBLE, UNLIKELY, UNKNOWN = "Likely", "Possible", "Unlikely", "Unknown"
 WITH, WITHOUT = "agent", "usual"  # the two groups in groups.csv
+STEADY = 28  # days. In a shorter trial, one extra weekend can look like an effect.
 LEAST = 5  # units in each group. With fewer, luck alone can look like an effect.
 # How often a range should contain the truth. A trial is read twice, early and at the
 # end, so each look is stricter than 95% to keep false credit under 5% over both.
@@ -2191,6 +2193,9 @@ def freedom(parts: Sequence[tuple[float, float]]) -> int:
 
 
 def ranged(log_change: float, parts: Sequence[tuple[float, float]]) -> Json:
+    if all(count < 2 for _, count in parts):
+        # One unit can't show how much units differ, so a range would look certain.
+        return {"change": math.expm1(log_change), "low": None, "high": None}
     margin = reach(SURE, freedom(parts)) * math.sqrt(sum(s for s, _ in parts))
     margin = min(margin, 20.0)  # anything wider says nothing and would overflow
     change, low, high = (math.expm1(log_change + part) for part in (0, -margin, margin))
@@ -2425,6 +2430,15 @@ def run_plan_trial(args: argparse.Namespace) -> int:
             "Without a comparison group, the cause will stay unknown even if the "
             'number moves. Use split = "random" if you can.'
         )
+    if trial.days < STEADY and trial.days % 7:
+        text = (
+            f"{trial.days} days isn't a whole number of weeks, so the days before the "
+            "trial include other weekdays. A quiet weekend could look like an effect."
+        )
+        if not plan["late"]:
+            better = trial.end + timedelta(days=7 - trial.days % 7)
+            text += f" End it on {better} instead."
+        warnings.append(text)
     if plan["late"] and not file:
         warnings.append(
             "This plan was made after the start, so the groups could have been picked "
@@ -2929,6 +2943,8 @@ def compared(change: float) -> str:
 
 def between(about: Json) -> str:
     """Put a range in words, naming the direction once if both ends share it."""
+    if about["low"] is None:
+        return "from too few to say how sure that is"
     ends = sorted((about["low"], about["high"]), key=abs)
     if ends[0] * ends[1] > 0 and max(ends) <= 9:
         return f"likely between {percent(abs(ends[0]))} and {compared(ends[1])}"

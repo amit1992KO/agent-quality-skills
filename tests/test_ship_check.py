@@ -1244,3 +1244,14 @@ def test_odd_files_get_a_plain_message(q: Quality) -> None:
     stray.write_text("{}")
     code, output = q("compare", "v12", "v13")
     assert code == 2 and "2027-notes.json" in output and "Move it" in output
+
+
+def test_one_run_is_written_as_one_run(q: Quality) -> None:
+    better(q)
+    for version in ("v12", "v13"):
+        path = q.folder / f"runs/{version}.csv"
+        first, *rest = path.read_text().splitlines()
+        kept = [row for row in rest if row.split(",")[1] == "1"]
+        path.write_text("\n".join([first, *kept]) + "\n")
+    text = " ".join(q("compare", "v12", "v13")[1].split())
+    assert ", 1 run each." in text and "1 runs each" not in text

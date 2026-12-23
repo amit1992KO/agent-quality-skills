@@ -843,3 +843,43 @@ def test_an_answer_for_another_day_says_so(trial: Trial) -> None:
     trial.plan()
     trial.run(effect=0.8)
     assert f"as of {SETTLED}" in trial.shown()
+
+
+def test_one_unit_never_gets_a_range(trial: Trial) -> None:
+    """With one desk the range came out as "between 46% and 46%", as if it were sure."""
+    trial.rows = [row for row in trial.rows if row["unit"] == "c01"]
+    trial.save()
+    trial.q.write("trial.toml", TRIAL.replace('"random"', '"none"'))
+    trial.plan()
+    half = {"spend": 600}  # half of its usual 20 leads at 60
+    trial.add(START, END + timedelta(days=1), lambda unit, day: half)
+    trial.rows = [row for row in trial.rows if row["unit"] == "c01"]
+    trial.save()
+    text = trial.shown()
+    assert "Too few campaigns" in text and "likely between" not in text
+    side = trial.result()["with"]
+    assert side["change"] < 0 and side["low"] is None and side["high"] is None
+
+
+@pytest.mark.parametrize(
+    ("end", "warned"), [("2027-02-05", True), ("2027-02-07", False)]
+)
+def test_a_trial_of_uneven_weeks_warns(trial: Trial, end: str, warned: bool) -> None:
+    """Six days are compared with six others, which hold different weekdays."""
+    trial.q.write("trial.toml", TRIAL.replace("2027-02-07", end))
+    code, output = trial.plan()
+    assert code == 0, output
+    assert ("isn't a whole number of weeks" in output) is warned
+    assert ("2027-02-07" in output) is True
+
+
+def test_a_long_trial_may_end_on_any_day(trial: Trial) -> None:
+    trial.q.write("trial.toml", TRIAL.replace("2027-02-07", "2027-02-10"))
+    assert "whole number of weeks" not in trial.plan()[1]
+
+
+def test_a_number_that_is_final_the_same_day_says_what_to_write(trial: Trial) -> None:
+    goal = (GOAL + MEASURE).replace("settles_after_days = 30", "settles_after_days = 0")
+    trial.q.write("goal.toml", goal)
+    code, output = trial.plan()
+    assert code == 2 and "Use 1 if a result is final the same day" in output

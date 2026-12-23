@@ -25,7 +25,7 @@ top = "spend"                      # a column in the business data
 bottom = "qualified_leads"         # leave out for an amount per customer or order
 better = "lower"                   # or "higher"
 worthwhile = 0.10                  # 10% is worth acting on
-settles_after_days = 30            # how long until a result is final
+settles_after_days = 30            # how long until a result is final, at least 1
 
 [[watch]]                          # must stay healthy while the number improves
 name = "qualified leads per week"

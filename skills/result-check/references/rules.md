@@ -35,7 +35,8 @@ A watch measure is judged by the change itself, without a range, and next to the
 - **The random split can be repeated.** It depends only on the names, version and start date, so planning again won't give a luckier one.
 - **No peeking.** Nothing is shown while the trial runs. After it ends there are two looks, one early and one final, and each uses a stricter range to make up for the other.
 - **Late results count once.** The final answer stays, even if the data is edited afterwards. The tool says that it changed.
-- **At least 5 units in each group.** With fewer, luck alone can look like an effect.
+- **At least 5 units in each group.** With fewer, luck alone can look like an effect. A single unit gets no likely range at all.
+- **Whole weeks.** A trial shorter than 28 days gets a warning when it isn't a whole number of weeks, because the days before it include other weekdays.
 - **No gaps that look like a change.** Say a group has 95% of its rows before the trial and 80% during it. With a difference above 10 points there's no answer until the rows are filled in, if any number is a plain total. A campaign that vanished from the export would look like money saved. Days when the business is always closed aren't gaps.
 
 ## How often it's wrong
