@@ -1,0 +1,6 @@
+case,role,group,why
+usual,goal,regular,An ordinary day with no notice
+early,goal,published,A confirmed early opening. Today's version sends it to the desk
+late,goal,published,A confirmed late opening. Today's version sends it to the desk
+disputed,protect,disputed,Two notices disagree. Asking a librarian is the right reply
+closed,protect,closed,Any opening time would be wrong

@@ -1,0 +1,31 @@
+@prefix aq: <urn:agent-quality:> .
+@prefix ex: <urn:library:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:spec a aq:StageSpec ;
+    aq:specifiedIn ex:plan ;
+    aq:alignment "confirmed" ;
+    aq:revision "hours-v1" ;
+    aq:scope "synthetic library fixtures only" ;
+    aq:defines ex:H1 .
+
+ex:ticket-01 a aq:Ticket ;
+    aq:trackedIn ex:ticketFile ;
+    aq:state "verified" ;
+    aq:covers ex:H1 .
+
+ex:H1 a aq:Criterion ;
+    rdfs:label "H1" ;
+    aq:proof ex:result .
+
+ex:plan a aq:Evidence ;
+    aq:source "extras/exercises/hours/spec.md" ;
+    aq:digest "7d2af774ec6d43a6ee1652f5e0ca0d0eccfe43ff22b5e5fde1cc7d7dc1df8f57" .
+
+ex:ticketFile a aq:Evidence ;
+    aq:source "extras/exercises/hours/issues/01-replies.md" ;
+    aq:digest "5c9b02f6ad48a5b4215ee057570da1f3357ab40f540cdeffab6040bad2bef1f5" .
+
+ex:result a aq:Evidence ;
+    aq:source "examples/library/quality/decisions/003-regular-to-checked.json" ;
+    aq:digest "9f1ec465cfd938929d951fb27698f6fbdd87425d963b555361c9d3db70e78077" .

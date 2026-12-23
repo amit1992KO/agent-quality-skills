@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ship Check"
+  short_description: "Decide whether a new agent version is safe to ship"
+  default_prompt: "Use $ship-check to compare two versions of my agent on the same cases and tell me whether the new one is safe to ship."

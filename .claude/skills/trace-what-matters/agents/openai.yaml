@@ -1,4 +1,0 @@
-interface:
-  display_name: "Trace What Matters"
-  short_description: "Define quality and verify decisions across an agent workflow"
-  default_prompt: "Use $trace-what-matters to identify what good looks like, map the evidence and verify the tracing route."

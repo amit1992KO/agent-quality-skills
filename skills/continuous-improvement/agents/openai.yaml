@@ -1,0 +1,4 @@
+interface:
+  display_name: "Continuous Improvement"
+  short_description: "Pick the one thing to improve next in your agent"
+  default_prompt: "Use $continuous-improvement to review this feedback about my agent and pick one next step."

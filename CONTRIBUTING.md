@@ -1,28 +1,29 @@
 # Contributing
 
-Start with the [library example](examples/library/README.md). For a bug report, open a GitHub issue with a minimal invented case, the expected result and what you saw. Use synthetic data in patches, screenshots and issues. Leave out trace exports, credentials, real conversations and local project details.
+For a bug, open an issue with a small invented case, what you expected and what you saw. Leave out real conversations, trace exports, credentials and project details.
 
 ## Run the checks
 
-Use Python 3.12 and a recent Node.js installation for Pyright. From the repository root on macOS or Linux, run the following.
+You need Python 3.12 and a recent Node.js for Pyright. On macOS or Linux, from the repository root:
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-ruff format --check . .claude/skills
-ruff check . .claude/skills
+ruff format --check .
+ruff check .
 pyright --pythonpath "$(command -v python)"
 python -B -m pytest -q
 ```
 
-The suite tests installation into a separate project, validates the example and its evidence, checks incomplete and misleading comparisons, and runs a local Langfuse Lite experiment. No model calls or hosted accounts are required. For the isolated unit tests, use `python -B -m pytest -q -m unit`. Run the complete suite before submitting.
+The suite makes no model calls and needs no account. It covers the verdicts, simulated error rates, installation into another project, the example and a temporary local Langfuse server. While working, `python -B -m pytest -q -m unit` is faster.
 
 ## Make a change
 
-1. Describe a user-visible outcome and one counterexample. Write a failing test before changing behavior.
-2. Edit the canonical sources under `.claude/skills/`. Keep the four folders portable. If you add or move a file, update the list in `install.py` and check the sibling links.
-3. Update the relevant guide alongside code. When semantics change, update the [glossary](docs/glossary.md), the affected rubric version and the tests. Review evidence changes against the original criterion before updating any digests.
-4. Run the commands above. Open a pull request against `dev` and describe the change, the criterion it satisfies, the checks run and any limitations. Link the related issue if there is one.
+1. Describe what a user will notice, and one case where the new behavior would be wrong. Write the failing test first.
+2. Change the skill under `skills/`, and its guide in the same pull request. `AGENTS.md` lists the conventions.
+3. Run the checks above. Open a pull request against `dev` with what changed, how you tested it and what it doesn't cover.
 
-For changes to the interview, run the [manual scenarios](tests/discovery-checks.md). The [design record](docs/adr/0002-continuous-review.md) explains the boundaries. Please keep other skill packs optional and reference their original authors. Only contribute work you can share under the [MIT License](LICENSE).
+If you change how a skill **talks to people**, automated tests won't show the effect. Run the [interview rehearsals](tests/interviews.md) in a fresh session. To measure a skill with and without the plugin, see [the plugin tests](evals/README.md). Those use your own model account and cost money.
+
+Reference the authors of other work you build on. Contribute only what you may share under the [MIT license](LICENSE).

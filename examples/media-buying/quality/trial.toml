@@ -1,0 +1,6 @@
+version = "v3"
+start = 2027-01-11
+end = 2027-02-21          # six whole weeks
+split = "random"
+units = "campaigns"
+advice_used = 0.5         # people approve each suggestion before it happens

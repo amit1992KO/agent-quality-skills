@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build Evals"
+  short_description: "Build tests and graders for an agent that you can trust"
+  default_prompt: "Use $build-evals to turn my agreed checks into cases and graders, and tell me what a run costs before you start it."

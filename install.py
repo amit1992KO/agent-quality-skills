@@ -1,54 +1,55 @@
-"""Copy all four skills to one existing project. Uses only the standard library."""
+"""Copy every skill into one existing project. Uses only the standard library."""
 
 import argparse
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent / ".claude" / "skills"
+SOURCE = Path(__file__).resolve().parent / "skills"
 FILES = {
-    "continuous-improvement": (
+    "goal-to-checks": (
         "LICENSE",
         "SKILL.md",
         "agents/openai.yaml",
-        "references/cycle.md",
-        "references/learning.md",
-        "references/audit.md",
-        "scripts/route.py",
+        "references/interview.md",
     ),
     "build-evals": (
         "LICENSE",
         "SKILL.md",
         "agents/openai.yaml",
         "references/execution.md",
+        "references/graders.md",
         "scripts/local_experiment.py",
-        "scripts/test_local_experiment.py",
     ),
-    "improve-with-evals": (
+    "ship-check": (
         "LICENSE",
         "SKILL.md",
         "agents/openai.yaml",
-        "references/evidence.md",
-        "references/loop.md",
-        "scripts/compare_runs.py",
-        "scripts/test_compare_runs.py",
+        "references/fair-comparison.md",
+        "references/files.md",
+        "references/rules.md",
+        "scripts/quality.py",
+    ),
+    "result-check": (
+        "LICENSE",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/files.md",
+        "references/rules.md",
     ),
     "trace-what-matters": (
         "LICENSE",
         "SKILL.md",
         "agents/openai.yaml",
-        "assets/check-proof.rq",
-        "assets/decisions.rq",
-        "assets/history.rq",
-        "assets/quality.shacl.ttl",
-        "assets/quality.ttl",
-        "assets/stage.md",
-        "references/activation.md",
-        "references/discovery.md",
-        "references/evals-handoff.md",
-        "references/ontology.md",
-        "references/process.md",
-        "references/stage-work.md",
-        "scripts/test_tracker_check.py",
-        "scripts/tracker_check.py",
+        "references/delivery.md",
+    ),
+    "continuous-improvement": (
+        "LICENSE",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/audit.md",
+        "references/choose.md",
+        "references/cycle.md",
+        "references/memory.md",
+        "scripts/route.py",
     ),
 }
 FOLDERS = {"codex": ".agents", "claude": ".claude"}

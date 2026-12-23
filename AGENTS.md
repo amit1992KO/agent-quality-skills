@@ -1,16 +1,18 @@
 # Agent Quality Skills
 
-Read the [quickstart](README.md) and [contribution guide](CONTRIBUTING.md). Use synthetic examples only. Installing a skill never grants access to live data, authorizes a deployment or starts a schedule.
+Read the [README](README.md) and [contribution guide](CONTRIBUTING.md) first. Everything here is public: use invented examples only. Installing a skill never grants access to live data, approves a release or starts a schedule.
 
-## Architecture
+## Conventions
 
-- Edit the four sibling skills under `.claude/skills/`. Codex uses the `.agents/skills` symlink. Keep links portable and the explicit file list in `install.py` current.
-- [Discovery](.claude/skills/trace-what-matters/references/discovery.md) defines what the recipient needs. Preserve that meaning across tracing, evaluation and comparison. The [coordinator](.claude/skills/continuous-improvement/SKILL.md) chooses a review step. Its host owns state, scheduling and enforcement.
-- The [library example](examples/library/README.md) contains synthetic inputs, paired results, a proof graph and recovery exercises. The tests verify both installers, saved evidence, local provider delivery and failure cases. Run [interview scenarios](tests/discovery-checks.md) separately when changing discovery.
-- For changes to [terms](docs/glossary.md), include an example and counterexample. Update dependent criteria, the [ontology](.claude/skills/trace-what-matters/references/ontology.md), proof queries and tests together. Record enduring design decisions in [docs/adr](docs/adr/).
+- The skills in `skills/` are the source for every install route: the plugin manifests, `install.py` and the `.agents/skills` link. After adding or moving a skill file, update the list in `install.py`. Bump the version in **both** plugin manifests and the changelog together.
+- Each skill must work when only `skills/` is installed. Link between skills with relative paths, and never from a skill to `docs/`, `examples/` or `extras/`.
+- `skills/ship-check/scripts/quality.py` is the only code that decides a verdict. It stays one file with no dependencies, so people can copy it and read it. Its bars come from simulations. If you change one, `tests/test_ship_rules.py` and `tests/test_result_rules.py` have to hold, and the rules pages of [ship-check](skills/ship-check/references/rules.md) and [result-check](skills/result-check/references/rules.md) have to match.
+- Words shown to users come from the [glossary](docs/glossary.md). Write for someone who has never heard of an eval. A message about a problem names the file, the place and the fix.
+- `extras/` is optional and no skill may depend on it.
+- Record lasting design choices in [docs/adr](docs/adr/), with the trade-off.
 
 ## Tracking changes
 
-Use GitHub Issues for public reports and pull requests for review. Link related issues. Keep private plans, experiments and receipts out of Git. For local work follow the [stage workflow](.claude/skills/trace-what-matters/references/stage-work.md) and [template](.claude/skills/trace-what-matters/assets/stage.md).
+Use GitHub issues for public reports and pull requests for review. Keep private plans and results out of Git. `.scratch/` is ignored for that. To use the local ticket format, see [the tracker guide](extras/tracker/README.md).
 
-Keep triage (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) separate from execution state. Check blockers before claiming work. Record how and why each criterion is met with a link to its evidence. Record who dropped any abandoned work and why. Delivery, correct behavior and real-world benefit each require distinct proof.
+Close a ticket by saying how and why each requirement is met, with a link to the evidence. Delivery, correct behavior and business benefit each need their own proof.

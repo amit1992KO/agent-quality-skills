@@ -1,0 +1,4 @@
+interface:
+  display_name: "Goal to Checks"
+  short_description: "Turn a business goal into agent tests and limits"
+  default_prompt: "Use $goal-to-checks to turn my business goal into checks, limits and test cases for my agent. Ask me one question at a time."

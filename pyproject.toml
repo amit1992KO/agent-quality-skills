@@ -1,6 +1,12 @@
 [tool.pytest.ini_options]
-testpaths = ["tests", ".claude/skills"]
-pythonpath = [".claude/skills/trace-what-matters/scripts"]
+testpaths = ["tests"]
+pythonpath = [
+  ".",
+  "skills/build-evals/scripts",
+  "skills/ship-check/scripts",
+  "extras/tracker",
+  "examples/media-buying"
+]
 addopts = "-p no:cacheprovider"
 markers = [
   "unit: isolated logic or local fixtures",
@@ -15,11 +21,12 @@ line-length = 88
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pyright]
-include = ["install.py", "examples", "tests", ".claude/skills"]
+include = ["install.py", "examples", "extras", "tests", "skills"]
 extraPaths = [
-  ".claude/skills/build-evals/scripts",
-  ".claude/skills/improve-with-evals/scripts",
-  ".claude/skills/trace-what-matters/scripts",
+  "skills/build-evals/scripts",
+  "skills/ship-check/scripts",
+  "extras/tracker",
+  "examples/media-buying"
 ]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"

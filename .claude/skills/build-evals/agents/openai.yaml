@@ -1,4 +1,0 @@
-interface:
-  display_name: "Build Evals"
-  short_description: "Define quality and run verifiable agent evaluations"
-  default_prompt: "Use $build-evals to turn this workflow into a verified baseline and reusable evaluations."

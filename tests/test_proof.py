@@ -10,8 +10,9 @@ from rdflib import RDF, Graph, Literal, Namespace, URIRef, Variable
 from tracker_check import read_tracker
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / "examples/library"
-ASSETS = ROOT / ".claude/skills/trace-what-matters/assets"
+EXAMPLE = ROOT / "extras/exercises"
+ASSETS = ROOT / "extras/ontology"
+DECISION = "examples/library/quality/decisions/003-regular-to-checked.json"
 AQ = Namespace("urn:agent-quality:")
 LIBRARY = Namespace("urn:library:")
 
@@ -64,11 +65,12 @@ def test_reviews_require_comparable_experiments(change: str) -> None:
 @pytest.mark.integration
 def test_verified_ticket_has_a_real_subject_and_evidence(tmp_path: Path) -> None:
     # Exercise the local tracker layout without shipping a working directory.
-    shutil.copytree(EXAMPLE / "fixtures/hours", tmp_path / ".scratch/hours")
-    shutil.copyfile(EXAMPLE / "result.json", tmp_path / "result.json")
+    shutil.copytree(EXAMPLE / "hours", tmp_path / ".scratch/hours")
+    (tmp_path / DECISION).parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / DECISION, tmp_path / DECISION)
     (ticket,) = read_tracker(tmp_path, "hours")
     assert ticket["state"] == "verified"
-    assert ticket["proof"] == {"H1": "result.json"}
+    assert ticket["proof"] == {"H1": DECISION}
     g = Graph().parse(ASSETS / "quality.ttl").parse(EXAMPLE / "proof.ttl")
     shapes = Graph().parse(ASSETS / "quality.shacl.ttl")
     ok, _, message = validate(g, shacl_graph=shapes)
@@ -76,18 +78,18 @@ def test_verified_ticket_has_a_real_subject_and_evidence(tmp_path: Path) -> None
     query = (ASSETS / "check-proof.rq").read_text()
     result = g.query(query)
     assert [[str(row[v]) for v in (result.vars or [])] for row in result.bindings] == [
-        ["urn:library:ticket-01", "H1", "result.json"]
+        ["urn:library:ticket-01", "H1", DECISION]
     ]
     sources = list(g.subject_objects(AQ.source))
     assert len(sources) == 3
     assert {str(path) for _, path in sources} == {
-        "fixtures/hours/spec.md",
-        "fixtures/hours/issues/01-replies.md",
-        "result.json",
+        "extras/exercises/hours/spec.md",
+        "extras/exercises/hours/issues/01-replies.md",
+        DECISION,
     }
     for evidence, path in sources:
-        source = (EXAMPLE / str(path)).resolve(strict=True)
-        assert source.is_relative_to(EXAMPLE)
+        source = (ROOT / str(path)).resolve(strict=True)
+        assert source.is_relative_to(ROOT)
         content = source.read_bytes()
         assert str(g.value(evidence, AQ.digest)) == sha256(content).hexdigest()
     g.remove((None, AQ.proof, None))
@@ -104,7 +106,7 @@ def test_reconstruct_a_request_with_retries_and_late_evidence() -> None:
     assert validate(graph, shacl_graph=shapes)[0]
     rows = graph.query(query).bindings
     assert len(rows) == 1
-    assert set(map(str, rows[0].values())) >= {"3", "1", "H1", "result.json"}
+    assert set(map(str, rows[0].values())) >= {"3", "1", "H1", DECISION}
     detail = (ASSETS / "decisions.rq").read_text()
     linked = graph.query(detail).bindings
     assert {

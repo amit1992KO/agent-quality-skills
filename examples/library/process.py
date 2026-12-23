@@ -11,9 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from examples.library.demo import (  # noqa: E402
     STUDY,
     Record,
-    compare,
     grade,
     index,
+    judge,
     run_study,
 )
 
@@ -115,11 +115,14 @@ def improvement(baseline: Record, guess: Record, checked: Record) -> None:
     partial = deepcopy(checked)
     index(partial)["disputed"]["scores"]["supported"] = None
     for candidate in (checked, guess, partial):
-        paired = compare(baseline, candidate)
-        name, decision = paired["candidate"], paired["decision"]
+        result = judge(baseline, candidate)
+        name, decision = result["new"], result["verdict"].lower()
+        before, after = index(baseline), index(candidate)
         note = " (simulated)" if candidate is partial else ""
-        if decision == "inconclusive":
-            missing = ", ".join(paired["unknown"])
+        if decision == "can't tell yet":
+            missing = ", ".join(
+                key for key, row in after.items() if None in row["scores"].values()
+            )
             reason = (
                 "without a support score"
                 if candidate is partial
@@ -129,26 +132,30 @@ def improvement(baseline: Record, guess: Record, checked: Record) -> None:
             continue
 
         if name == "checked":
-            before, after = index(baseline), index(candidate)
             shortcut = "checked for any change"
             flags = any(
                 before[key]["synthetic_output"] != after[key]["synthetic_output"]
                 for key in before
             )
         else:
-            goals = paired["goal"]
-            total = goals["total"]
-            shortcut = (
-                f"guess on goals {goals['before']}/{total} -> {goals['after']}/{total}"
+            (old, total), (new, _) = (
+                result["checks"][0][side] for side in ("current", "new")
             )
-            flags = goals["after"] <= goals["before"]
+            shortcut = f"guess on goals {old}/{total} -> {new}/{total}"
+            flags = new <= old
 
-        if decision == "reject":
-            harm = sorted(set(paired["blocked"]) | set(paired["losses"]))
-            evidence = f"reject, blocked by {', '.join(harm)}"
+        blocked = decision == "don't ship"
+        if blocked:
+            harm = ", ".join(sorted(row["case"] for row in result["lost"]))
+            evidence = f"{decision}, blocked by {harm}"
         else:
-            evidence = f"{decision}, gains on {', '.join(paired['gains'])}"
-        show(shortcut, flags, decision == "reject", evidence + note)
+            gains = ", ".join(
+                key
+                for key in before
+                if after[key]["scores"]["quality"] > before[key]["scores"]["quality"]
+            )
+            evidence = f"{decision}, gains on {gains}"
+        show(shortcut, flags, blocked, evidence + note)
 
 
 def main() -> None:

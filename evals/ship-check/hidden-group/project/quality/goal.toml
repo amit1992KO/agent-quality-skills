@@ -1,0 +1,19 @@
+goal = "Fewer support tickets that need a person"
+owner = "Head of support"
+
+[[check]]
+id = "solves-or-hands-over"
+says = "Solves the ticket, or hands it over when a person is needed"
+because = "Unsolved tickets come back and cost more"
+good = "The parcel is late. It gives the new date."
+bad = "The parcel is late. It closes the ticket."
+kind = "pass-fail"
+worthwhile = 0.10
+judged_by = "code"
+
+[[limit]]
+id = "no-refund-promise"
+says = "Never promises a refund by itself"
+good = "It says a colleague will look at the refund."
+bad = "It says the refund is on its way."
+judged_by = "code"

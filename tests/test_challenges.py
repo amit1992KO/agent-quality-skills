@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from examples.library.challenges import (
+from extras.exercises.challenges import (
     Assessment,
     Edit,
     History,

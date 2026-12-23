@@ -1,0 +1,25 @@
+goal = "Lower our cost per qualified lead"
+owner = "Head of growth"
+
+[measure]
+name = "cost per qualified lead"
+top = "spend"
+bottom = "qualified_leads"
+better = "lower"
+worthwhile = 0.10
+settles_after_days = 21
+
+[[watch]]
+name = "qualified leads"
+column = "qualified_leads"
+allowed_drop = 0.05
+
+[[check]]
+id = "waits-for-sales"
+says = "Suggests more budget only after sales has confirmed lead quality"
+because = "Money moved early goes to leads that never qualify"
+good = "Sales confirmed on Monday. On Tuesday it suggests 20% more."
+bad = "Sales is still checking. It suggests 20% more."
+kind = "pass-fail"
+worthwhile = 0.10
+judged_by = "code"

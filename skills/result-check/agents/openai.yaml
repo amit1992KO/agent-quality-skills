@@ -1,0 +1,4 @@
+interface:
+  display_name: "Result Check"
+  short_description: "Did the business number move, and was it the agent?"
+  default_prompt: "Use $result-check to plan a fair trial of my new agent version, or to tell me whether it really moved our number."

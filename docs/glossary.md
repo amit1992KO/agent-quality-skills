@@ -1,27 +1,66 @@
-# What the skills mean by quality
+# Words used in the skills
 
-| Term | Meaning | Library example |
+The same word means the same thing in every skill, file and message.
+
+## From goal to result
+
+| Word | Meaning | Library example |
 | --- | --- | --- |
-| Decision | A choice that changes what happens next. | Answer or ask a librarian. |
-| Machine state | The facts in force in the system at the moment of a decision. | The library marked the 10:00 notice disputed before the reply. |
-| Agent-visible context | The information that reached the agent by that moment. | The assistant received the time and the dispute flag. |
-| Mental model | What a person believes is already true and predicts will happen next. | A visitor expects the assistant to check for disputes before giving a definite time. |
-| Handoff readiness | The evidence and conditions that let the recipient take a specified next action without repeating the work. | A visitor has a confirmed time and can plan the trip. |
-| Behavior code | A stable name for a precisely defined action or omission under stated conditions. | Presenting a disputed opening time as confirmed. |
-| Finding | An evidence-based judgment about one behavior in one decision. | The reply gave the disputed time. Why it did so is still unknown. |
-| Criterion | A testable condition agreed before implementation, identified across the spec, ticket and evidence. | H1 distinguishes the two rules. |
-| Case | A versioned input with a reference judgment and a reason for inclusion. | A disputed opening time requires review. |
-| Attempt | One execution of a case by one variant. | The guessing rule tries the disputed case once. |
-| Observation | A recorded event or output within an attempt. | The assistant answers 10:00. |
-| Score | A judgment about a specific observation under a specific rubric. | The reply fails the support check. |
-| Goal case | A case that counts toward the intended gain. | A published early opening. |
-| Protected case | A case that must still work after the change. | The library is closed. |
-| Safeguard | A condition that can block a candidate regardless of aggregate improvement. | Never present a disputed time as confirmed. |
-| Unknown | The evidence required to judge a result is absent or incomplete. | The reply was never recorded. |
-| Outcome | A later effect that matters to the person using the result. | A visitor arrives when the library is open. |
+| Goal | What the business wants, moved by many things | Fewer visitors need a librarian |
+| Measure | The business number that shows it | Desk questions per 100 visitors |
+| Watch measure | A number that must stay healthy while the measure improves | Visitors who arrive at a closed door |
+| Check | Something the agent does in one run that should help the goal | Gives the reply the librarian would give |
+| Limit | Something that must never happen, however good the scores | Never states a disputed time |
+| Case | One situation, with a reason for including it | The opening time is disputed |
+| Goal case | A case the change should improve | An early opening was published |
+| Protected case | A case that works today and must keep working | The library is closed |
+| Group of cases | Cases about the same kind of work or customer, so a loss among them shows | Early openings and disputed times |
+| Run | One attempt at one case by one version | The new version answers `disputed` once |
+| Recheck | Fresh runs of a case that got worse, to rule out bad luck | 20 more runs of `disputed` |
+| Lock | A saved copy of the rules, so later changes are visible | `decisions/001-plan.json` |
+| Unknown | The evidence needed to judge is missing. It counts neither for nor against. | The reply was never recorded |
+| Trial | Using the new version on part of the real work for a set time | Half the branches, for four weeks |
+| Unit | What gets the new version or doesn't | One branch |
+| Group in a trial | The units with the new version, or the ones without it | The six branches that try it |
+| Segment | Units that are alike and are compared with each other | Large and small branches |
+| Settled | Enough time has passed for a business result to be final | 30 days after the visit |
 
-A correct decision to ask for review can earn a passing score. A missing record of the decision cannot. The [ontology guide](../.claude/skills/trace-what-matters/references/ontology.md) shows how to make these distinctions queryable.
+## Verdicts
 
-## Following work over time
+| Verdict | Meaning | Name in version 0.1 |
+| --- | --- | --- |
+| Safe to trial | A real gain, nothing lost, every limit held | `promising` |
+| Don't ship | A limit broke, or protected cases stopped working | `reject` |
+| Your call | A real gain and a real loss, such as one group doing worse. The owner weighs them. | none |
+| No worthwhile gain | It isn't better by the amount agreed as worthwhile | `insufficient_gain` |
+| Can't tell yet | Something is missing. `Next` says what. | `inconclusive` |
 
-A **work item** is the original request, such as a question about a visit. A retry is another **run** on that item. A **case** is a versioned replay and may capture several related decisions. A **capability** is a reusable ability such as verifying a notice. Its **workflow** describes how the work proceeds. A **goal** names the benefit sought. **Feedback** can address several decisions on the same item without creating additional visits.
+## Answers about a result
+
+| Did the number move? | Meaning |
+| --- | --- |
+| Moved | Clearly better, and by an amount that may be worthwhile |
+| Didn't move enough | Any change is smaller than the worthwhile size |
+| Got worse | Clearly worse |
+| Can't tell yet | Too few results, or the answer isn't due |
+
+| Was it the agent? | Meaning |
+| --- | --- |
+| Likely | Clearly different from a group picked at random that didn't have it |
+| Possible | Clearly different from a group that a person picked |
+| Unlikely | Little difference between the groups |
+| Unknown | No other group, or people ignored the agent's advice |
+
+**At a cost** is added when a watch measure went past its limit, whatever the main number did. **The agent not really tested** is added when people set its advice aside.
+
+## What an agent knew
+
+| Word | Meaning | Library example |
+| --- | --- | --- |
+| Decision | A choice that changes what happens next | Answer, or ask a librarian |
+| What was true | Facts and rules in force at that moment | The notice was disputed |
+| What the agent received | The part of it that reached the agent by then | A copy from before the dispute |
+| What the person assumed | What they believed the agent could see and would do | "It sees my edit right away" |
+| Delivery | Whether the record of a decision arrived. Separate from whether the decision was good. | A wrong reply, recorded in full |
+
+**These are easy to mix up.** A retry is another run, never another visitor. A correct decision to ask for help passes a check, and a missing record of it doesn't. A passed check says the agent behaved as agreed, and says nothing about whether the measure moved.

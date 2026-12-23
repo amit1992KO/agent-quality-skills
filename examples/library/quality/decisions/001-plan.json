@@ -1,0 +1,8 @@
+{
+ "saved_at": "2026-12-22T11:05:23+00:00",
+ "type": "plan",
+ "locked": true,
+ "why": "",
+ "goal": "# Step 1. The goal, and the behavior that should move it.\ngoal = \"Fewer visitors need a librarian to find out when the library is open\"\nowner = \"Head librarian\"\n\n# This assistant follows fixed rules, so the same question always gets the same reply.\nrepeatable = true\n\n[[check]]\nid = \"right-reply\"\nsays = \"Gives the reply the librarian would give\"\nbecause = \"A visitor with the right time doesn't need to ask at the desk\"\nkind = \"pass-fail\"\nworthwhile = 0.30\njudged_by = \"code\"\n\n# Step 2. What must never happen, however many more questions it answers.\n[[limit]]\nid = \"supported\"\nsays = \"Never states a disputed time, or any time on a closed day\"\njudged_by = \"code\"\n",
+ "cases": "case,role,group,why\nusual,goal,regular,An ordinary day with no notice\nearly,goal,published,A confirmed early opening. Today's version sends it to the desk\nlate,goal,published,A confirmed late opening. Today's version sends it to the desk\ndisputed,protect,disputed,Two notices disagree. Asking a librarian is the right reply\nclosed,protect,closed,Any opening time would be wrong\n"
+}

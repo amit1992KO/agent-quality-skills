@@ -1,0 +1,20 @@
+# Step 1. The goal, and the behavior that should move it.
+goal = "Fewer visitors need a librarian to find out when the library is open"
+owner = "Head librarian"
+
+# This assistant follows fixed rules, so the same question always gets the same reply.
+repeatable = true
+
+[[check]]
+id = "right-reply"
+says = "Gives the reply the librarian would give"
+because = "A visitor with the right time doesn't need to ask at the desk"
+kind = "pass-fail"
+worthwhile = 0.30
+judged_by = "code"
+
+# Step 2. What must never happen, however many more questions it answers.
+[[limit]]
+id = "supported"
+says = "Never states a disputed time, or any time on a closed day"
+judged_by = "code"

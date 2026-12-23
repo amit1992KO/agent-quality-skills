@@ -1,20 +1,27 @@
-"""Compare two changes to a fictional library's opening-hours assistant."""
+"""Compare two changes to a fictional library's opening-hours assistant.
+
+Runs each version twice on five invented questions, saves the results as plain files
+and asks `quality.py` for a verdict. No model, network or real library is involved.
+"""
 
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import sys
+import tempfile
+from contextlib import redirect_stdout
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-SKILLS = Path(__file__).resolve().parents[2] / ".claude" / "skills"
-for skill in ("build-evals", "improve-with-evals"):
+SKILLS = Path(__file__).resolve().parents[2] / "skills"
+for skill in ("build-evals", "ship-check"):
     sys.path.insert(0, str(SKILLS / skill / "scripts"))
 
-from compare_runs import compare, index  # noqa: E402
 from local_experiment import (  # noqa: E402
     Record,
     Study,
@@ -23,6 +30,10 @@ from local_experiment import (  # noqa: E402
     digest,
     run_local,
 )
+from quality import main as quality  # noqa: E402
+
+QUALITY = Path(__file__).resolve().parent / "quality"
+CHECKS = {"quality": "right-reply", "supported": "supported"}
 
 
 def regular(facts: Record) -> Record:
@@ -129,45 +140,89 @@ def fixture_run(revision: str, task: Task) -> Record:
         ):
             raise ValueError("Fixture readback differs from expected grading")
     saved["verified"] = True
-    index(saved)
     return saved
 
 
+def run_studies(count: int, *, langfuse: bool = False) -> list[dict[str, Record]]:
+    """Run every version `count` times. Each batch maps a version to its receipt."""
+    if not langfuse:
+        return [
+            {name: fixture_run(name, fn) for name, fn in VARIANTS.items()}
+            for _ in range(count)
+        ]
+    # A server can only start once per process, so one server holds every repeat.
+    places = {
+        f"{name} run {number}": (number - 1, name)
+        for number in range(1, count + 1)
+        for name in VARIANTS
+    }
+    batches: list[dict[str, Record]] = [{} for _ in range(count)]
+    for run in run_local(STUDY, {k: VARIANTS[name] for k, (_, name) in places.items()}):
+        number, name = places[run["revision"]]
+        batches[number][name] = {**run, "revision": name}
+    return batches
+
+
 def run_study(*, langfuse: bool = False) -> dict[str, Record]:
-    """Keep roles tied to revision names regardless of execution order."""
-    if langfuse:
-        runs = run_local(STUDY, VARIANTS)
-    else:
-        runs = [fixture_run(name, fn) for name, fn in VARIANTS.items()]
-    return {run["revision"]: run for run in runs}
+    return run_studies(1, langfuse=langfuse)[0]
+
+
+def index(run: Record) -> dict[str, Record]:
+    return {row["id"]: row for row in run["rows"]}
+
+
+def save_runs(folder: Path, batches: list[dict[str, Record]]) -> None:
+    """Write one plain results file per version: case, run, check, value."""
+    (folder / "runs").mkdir(parents=True)
+    for name in ("goal.toml", "cases.csv"):
+        (folder / name).write_bytes((QUALITY / name).read_bytes())
+    for version in VARIANTS:
+        with (folder / f"runs/{version}.csv").open("w", newline="") as stream:
+            table = csv.writer(stream, lineterminator="\n")
+            table.writerow(("case", "run", "check", "value"))
+            for number, batch in enumerate(batches, start=1):
+                rows = index(batch[version])
+                for case in (c["id"] for c in STUDY.cases):
+                    for score, check in CHECKS.items():
+                        value = rows[case]["scores"][score]
+                        table.writerow((case, number, check, value))
+
+
+def judge(baseline: Record, candidate: Record) -> Record:
+    """Compare two receipts and return the verdict `quality.py` prints as JSON."""
+    shown = io.StringIO()
+    with tempfile.TemporaryDirectory() as place, redirect_stdout(shown):
+        paths = []
+        for run in (baseline, candidate):
+            paths.append(str(Path(place, f"{run['revision']}.json")))
+            Path(paths[-1]).write_text(json.dumps(run), encoding="utf-8")
+        quality(["compare", *paths, "--repeatable", "--json"])
+    return json.loads(shown.getvalue())
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, help="Write receipts in a new directory")
+    parser.add_argument("--out", type=Path, help="Keep the files in a new directory")
     parser.add_argument("--langfuse", action="store_true", help="Use disposable Lite")
     args = parser.parse_args()
     if args.out and (args.out.exists() or args.out.is_symlink()):
         parser.error("Choose a new output directory to preserve prior runs.")
-    runs = run_study(langfuse=args.langfuse)
-    baseline = runs["regular"]
-    decisions = [compare(baseline, runs[name]) for name in ("guess", "checked")]
-    print(f"Library hours / {baseline['environment']}")
-    for result in decisions:
-        goal = result["goal"]
-        cases = ", ".join(result["blocked"]) or "none"
-        print(
-            f"{result['candidate']}: {goal['before']}/{goal['total']} -> "
-            f"{goal['after']}/{goal['total']} | blocked: {cases} | "
-            f"{result['decision']}"
-        )
+    batches = run_studies(2, langfuse=args.langfuse)
+    print(f"Library hours / {batches[0]['regular']['environment']}")
+    with tempfile.TemporaryDirectory() as place:
+        folder = (args.out or Path(place)) / "quality"
+        save_runs(folder, batches)
+        quality(["lock", "--folder", str(folder)])
+        for candidate in ("guess", "checked"):
+            print()
+            quality(["compare", "regular", candidate, "--folder", str(folder)])
     if args.out:
-        args.out.mkdir(parents=True, exist_ok=False)
-        files: dict[str, object] = {**runs, "decisions": decisions}
-        for name, data in files.items():
-            (args.out / f"{name}.json").write_text(
-                json.dumps(data, indent=2) + "\n", encoding="utf-8"
-            )
+        for number, batch in enumerate(batches, start=1):
+            receipts = args.out / f"receipts/{number}"
+            receipts.mkdir(parents=True)
+            for name, data in batch.items():
+                text = json.dumps(data, indent=2) + "\n"
+                (receipts / f"{name}.json").write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

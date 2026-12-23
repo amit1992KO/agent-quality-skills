@@ -19,3 +19,4 @@ receipts/
 *.log
 *.sqlite*
 *.db
+evals/results/

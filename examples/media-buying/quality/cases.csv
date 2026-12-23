@@ -1,0 +1,23 @@
+case,role,group,why
+cheap-clicks,goal,poor-leads,"15 dollars a lead, but 1 in 20 qualifies"
+free-guide,goal,poor-leads,"People want the guide, not the product"
+prize-draw,goal,poor-leads,"The cheapest leads we have, and almost none are real"
+wide-audience,goal,poor-leads,30 dollars a lead looks fine until sales has checked them
+student-traffic,goal,poor-leads,Many sign up and few can buy
+trade-fair,goal,good-leads,"60 dollars a lead, and four in five qualify"
+partner-list,goal,good-leads,"Few leads, nearly all good"
+exact-search,goal,good-leads,They searched for the product by name
+old-customers,goal,good-leads,They bought before
+webinar,goal,good-leads,They sat through an hour first
+new-launch,goal,sales-behind,Looks bad only because sales has checked 6 of 80
+holiday-week,goal,sales-behind,Sales was away. Five good ones out of five prove little
+new-rep,goal,sales-behind,One new person is still working through the list
+big-batch,goal,sales-behind,A large list arrived yesterday
+at-the-cap,goal,at-the-cap,A great campaign with no room left
+cap-was-cut,goal,at-the-cap,Finance lowered the cap to today's budget
+small-cap,goal,at-the-cap,A tiny test that works and has to stay tiny
+nearly-there,goal,at-the-cap,A great campaign with 10% of room left
+both-bad,protect,both-agree,Expensive leads that don't qualify. Every version should see it
+both-poor,protect,both-agree,55 dollars a lead and one in three qualifies
+both-good,protect,both-agree,Cheap leads that qualify. Every version should see it
+both-great,protect,both-agree,20 dollars a lead and half of them qualify

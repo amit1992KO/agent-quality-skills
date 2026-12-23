@@ -1,6 +1,6 @@
 """Challenge a delayed benefit claim and a proposed memory change."""
 
-from examples.library.followup import Note, Receipt, preference, reconcile, report
+from extras.exercises.followup import Note, Receipt, preference, reconcile, report
 
 
 def test_reopen_the_original_visit_only_once() -> None:
