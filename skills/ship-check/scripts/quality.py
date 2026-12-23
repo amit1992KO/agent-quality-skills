@@ -2193,8 +2193,8 @@ def freedom(parts: Sequence[tuple[float, float]]) -> int:
 
 
 def ranged(log_change: float, parts: Sequence[tuple[float, float]]) -> Json:
-    if all(count < 2 for _, count in parts):
-        # One unit can't show how much units differ, so a range would look certain.
+    if any(count < 2 for _, count in parts):
+        # One unit can't show how much units differ, so any range would be made up.
         return {"change": math.expm1(log_change), "low": None, "high": None}
     margin = reach(SURE, freedom(parts)) * math.sqrt(sum(s for s, _ in parts))
     margin = min(margin, 20.0)  # anything wider says nothing and would overflow
@@ -2205,6 +2205,8 @@ def ranged(log_change: float, parts: Sequence[tuple[float, float]]) -> Json:
 def direction(about: Measure, found: Json) -> str:
     """Judge a range by the ends that fit it, not by its middle."""
     least, most = found["low"], found["high"]
+    if least is None:
+        return "unclear"
     if about.better == "lower":
         least, most = -most, -least
     if most < about.worthwhile:

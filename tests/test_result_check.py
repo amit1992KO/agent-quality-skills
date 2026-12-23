@@ -883,3 +883,24 @@ def test_a_number_that_is_final_the_same_day_says_what_to_write(trial: Trial) ->
     trial.q.write("goal.toml", goal)
     code, output = trial.plan()
     assert code == 2 and "Use 1 if a result is final the same day" in output
+
+
+@pytest.mark.parametrize("alone", ["agent", "usual"])
+def test_one_unit_against_many_gets_a_plain_answer(trial: Trial, alone: str) -> None:
+    """It said "float division by zero" and sent people to check a column."""
+    keep = [unit for unit in UNITS if UNITS[unit] == "easy"][:9]
+    trial.rows = [row for row in trial.rows if row["unit"] in keep]
+    trial.save()
+    many = "usual" if alone == "agent" else "agent"
+    trial.q.write("trial.toml", TRIAL.replace('"random"', '"matched"'))
+    groups = [[unit, alone if unit == keep[0] else many] for unit in keep]
+    trial.q.rows("groups.csv", "unit,group", groups)
+    trial.plan()
+    trial.run(effect=0.5)
+    trial.rows = [row for row in trial.rows if row["unit"] in keep]
+    trial.save()
+    text = trial.shown()
+    assert "division" not in text and "Use at least 5 in each group" in text
+    assert (trial.result()["number"], trial.result()["agent"]) == (
+        "Can't tell yet",
+    ) * 2
