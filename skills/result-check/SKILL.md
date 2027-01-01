@@ -78,7 +78,7 @@ Lead your report with the headline, then the agent's effect with its range, ever
 Say first what can still be learned. Without a group that was chosen beforehand, the strongest possible answer is "the number moved, and we don't know why".
 
 - **Some units never got the new version.** List both groups in `groups.csv` and use `split = "matched"`. The most it can say is "possible", because whoever chose the groups may have had a reason.
-- **Everyone got it.** Use `split = "none"`, report the movement, and offer to plan a fair trial of the next version. Even a one-line answer adds that only a comparison with units that don't have the agent can show the cause.
+- **Everyone got it.** Use `split = "none"`, report the movement, and offer to plan a fair trial of the next version.
 
 Don't look for a time window, segment or measure that makes the result look better. If you're asked to, explain that after enough tries one will look good by luck.
 
