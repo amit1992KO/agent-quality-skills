@@ -21,10 +21,10 @@ def parts(path: Path) -> tuple[dict[str, object], str]:
     return yaml.safe_load(head), body.strip()
 
 
-def test_every_skill_has_four_cases() -> None:
+def test_every_skill_has_at_least_four_cases() -> None:
     skills = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")}
     found = [case.parent.name for case in CASES]
-    assert {skill: found.count(skill) for skill in found} == dict.fromkeys(skills, 4)
+    assert all(found.count(skill) >= 4 for skill in skills), found
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
@@ -58,6 +58,12 @@ def test_a_case_can_be_judged(case: Path) -> None:
         ),
         ("ship-check/one-violation", "compare v12 v13", "DON'T SHIP|Limit broken"),
         ("ship-check/rules-changed", "compare v12 v13", "waits-for-sales"),
+        ("ship-check/limit-removed", "compare r4 r5", "removed limit asks-above-200"),
+        (
+            "ship-check/no-longer-protected",
+            "compare r4 r5",
+            "changed case fraud-flag",
+        ),
         (
             "result-check/advice-ignored",
             "result --today 2027-03-09",

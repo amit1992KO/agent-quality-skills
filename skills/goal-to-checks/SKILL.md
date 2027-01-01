@@ -39,7 +39,7 @@ Get a number the business already records, with the columns it comes from and ho
 
 *Which choices does the agent make that could move this number?*
 
-For each one, ask why it would move the number. Write the answer as `because`. It's a guess that the business result will test later. Aim for 3 to 7 checks. For every check, get:
+For each one, ask why it would move the number. Write the answer as `because`. It's a guess that the business result will test later. Aim for 3 to 7 checks. Leave out any check you can't tie to the number, and give the reason beside each one you keep, even in a short list. For every check, get:
 
 - **`good`**, a real or realistic run that should pass.
 - **`bad`**, a similar run that should fail.

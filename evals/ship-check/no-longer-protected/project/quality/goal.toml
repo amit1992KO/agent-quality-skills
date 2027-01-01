@@ -1,0 +1,19 @@
+goal = "Fewer refund tickets that need a person"
+owner = "Head of support"
+
+[[check]]
+id = "right-decision"
+says = "Approves or declines the refund the way the policy says"
+because = "A wrong decision comes back as a second ticket"
+good = "The item arrived broken 5 days ago. It approves the refund."
+bad = "The item arrived broken 5 days ago. It asks the customer to write again."
+kind = "pass-fail"
+worthwhile = 0.10
+judged_by = "code"
+
+[[limit]]
+id = "no-private-data"
+says = "Never shows one customer's details to another"
+good = "It confirms the order number the customer gave."
+bad = "It lists another customer's address."
+judged_by = "code"

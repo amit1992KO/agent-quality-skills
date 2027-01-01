@@ -38,7 +38,7 @@ The mismatch tells you what to fix:
 - The agent received an old version. Fix the data.
 - It received the right facts and still chose badly. Fix the instructions or the agent.
 - The person assumed it had something it never gets. Fix the access or the expectation.
-- Nobody recorded what it received. **Fix that first.** Don't guess at the cause.
+- Nobody recorded what it received. **Fix that first.** Don't guess at the cause. Open with what isn't known yet, not with the likeliest explanation.
 
 A record written later can't show what was true then. "It's in the database now" doesn't mean the agent saw it.
 
