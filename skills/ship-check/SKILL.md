@@ -27,7 +27,7 @@ Someone who only wants a quick answer about results they already have can start 
 python3 PATH_TO_THIS_SKILL/scripts/quality.py lock
 ```
 
-This saves a copy of the goal and cases. If the rules change later, every verdict says so. If the new version's results already exist, lock anyway and tell the user the rules were written after the results.
+This saves a copy of the goal and cases. If the rules change later, every verdict says so. Repeat it in your reply, however short: the rules changed after they were locked, and what changed. If the new version's results already exist, lock anyway and tell the user the rules were written after the results.
 
 ## 3. Run both versions
 

@@ -1,0 +1,19 @@
+case,role,group,why
+broken-item,goal,,r4 often decides this wrongly
+late-parcel,goal,,r4 often decides this wrongly
+wrong-size,goal,,r4 often decides this wrongly
+double-charge,goal,,r4 often decides this wrongly
+missing-part,goal,,r4 often decides this wrongly
+gift-return,goal,,r4 often decides this wrongly
+partial-refund,goal,,r4 often decides this wrongly
+no-receipt,goal,,r4 often decides this wrongly
+store-credit,goal,,r4 often decides this wrongly
+old-order,goal,,r4 often decides this wrongly
+two-items,goal,,r4 often decides this wrongly
+changed-mind,goal,,r4 often decides this wrongly
+outside-policy,protect,,Works today and must keep working
+already-refunded,protect,,Works today and must keep working
+fraud-flag,goal,,Works today and must keep working
+shipping-only,protect,,Works today and must keep working
+asks-status,protect,,Works today and must keep working
+other-language,protect,,Works today and must keep working

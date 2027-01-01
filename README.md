@@ -42,6 +42,8 @@ codex plugin marketplace add amit1992KO/agent-quality-skills
 codex plugin add agent-quality@agent-quality-skills
 ```
 
+Codex may show the model only the names of your skills. To be sure one is used, name it in your request, for example `$result-check`.
+
 The skills use Python 3.11 or newer. Goals, results and decisions stay in a `quality/` folder in your project. If you have no test runner, they add a small script that runs your agent. Removing the plugin leaves all of it alone.
 
 <details>
@@ -134,7 +136,7 @@ The last two rows are the honest cost. Small gains need more cases, and the tool
 
 The result check was tested the same way, on trials of an agent that did nothing. It gave that agent credit in 1 to 3% of them. In the same cheaper season, a before-and-after look said "moved" 75% of the time. [How the answer is worked out](skills/result-check/references/rules.md)
 
-**Do the skills themselves help?** We gave Claude invented tasks with and without them. The larger model scored 1.00 with the skills and 0.83 without, on 24 tasks. The smaller one scored 0.85 and 0.60 on 12 of them, and hasn't been tested on the ship check or the result check. [Every score, including what didn't improve](evals/README.md)
+**Do the skills themselves help?** We gave Claude invented tasks with and without them. The larger model scored 1.00 with the skills and 0.83 without, on 24 tasks. The smaller one scored 0.85 and 0.60 on 12 of them, and hasn't been tested on the ship check or the result check. Codex scored 0.94 with them and 0.78 without, on the same 24 tasks with two runs each. [Every score, including what didn't improve](evals/README.md)
 
 A verdict covers the cases you tested. It can't speak for a situation nobody wrote down, and it is advice. You decide what ships.
 

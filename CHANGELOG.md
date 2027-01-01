@@ -14,6 +14,7 @@ The skills now follow one path, from a business goal to a proven result. [Why](d
 - **A better average can't hide a loss.** Labeled groups, protected cases taken together, and single cases that got much more expensive are each judged on their own.
 - **Tables you can print yourself.** `tests/simulate.py` and `tests/simulate_trials.py` show how often each answer is wrong.
 - **Skill tests** with and without the plugin, with [every score](evals/README.md).
+- **Skill tests in Codex**, with eight new tasks that ask for a short reply.
 - **A media-buying example** with real answers from a model, from the goal to a finished trial. Its scripts stop at the spending limit you give them.
 - The requirement checker reports requirements written as headings, table rows and numbered lines. It used to skip them.
 
@@ -21,6 +22,7 @@ The skills now follow one path, from a business goal to a proven result. [Why](d
 
 - `improve-with-evals` is now **ship-check**. The verdicts have [new names](docs/glossary.md#verdicts).
 - **build-evals** and **trace-what-matters** are much shorter and name no outside skills.
+- **ship-check** repeats in the reply that the rules changed after they were locked, even when the reply is short.
 - **continuous-improvement** and **trace-what-matters** are labeled experimental.
 - The skills moved from `.claude/skills/` to `skills/`.
 - The ontology, ticket workflow and recovery exercises moved to `extras/`.
